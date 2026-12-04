@@ -1,0 +1,42 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Build Project (nmake)",
+            "type": "shell",
+            "command": "nmake",
+            "args": [
+                "/f",
+                "VerManage.mak",
+                "CFG=\"VerManage - Win32 Debug\""
+            ],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "problemMatcher": [
+                "$msCompile"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            }
+        },
+        {
+            "label": "Clean",
+            "type": "shell",
+            "command": "nmake",
+            "args": [
+                "/f",
+                "VerManage.mak",
+                "CFG=\"VerManage - Win32 Debug\"",
+                "CLEAN"
+            ],
+            "problemMatcher": [
+                "$msCompile"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            }
+        }
+    ]
+}

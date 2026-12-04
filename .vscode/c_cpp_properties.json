@@ -1,0 +1,50 @@
+{
+    "configurations": [
+        {
+            "name": "Win32",
+            "includePath": [
+                "${workspaceFolder}/include",
+                "${workspaceFolder}/Develop/include",
+                "${workspaceFolder}/Develop/include/Flats",
+                "${workspaceFolder}/Develop/include/OS",
+                "${workspaceFolder}/Develop/include/os",
+                "${workspaceFolder}/Develop/include/Configs",
+                "${workspaceFolder}/Develop/include/flats",
+                "${workspaceFolder}/Develop",
+                "${workspaceFolder}/Develop/lcd",
+                "${workspaceFolder}/VCLib/VLinux/",
+                "${workspaceFolder}/VCLib/include",
+                "${workspaceFolder}/VCLib",
+                "${workspaceFolder}/Protocol",
+                "${workspaceFolder}/Libs",
+                "${workspaceFolder}/Develop/LibSource"
+            ],
+            "defines": [
+                "WIN32",
+                "_DEBUG",
+                "_WINDOWS",
+                "_MBCS",
+                "_POSIX_",
+                "MOS_LINUX=0",
+                "MT_CPU=MCT_SCM601",
+                "MT_MODULE=MT_DF6203_JZQ"
+            ],
+            "compilerPath": "cl.exe",
+            "intelliSenseMode": "msvc-x64",
+            "cStandard": "c99",
+            "cppStandard": "c++11",
+            "browse": {
+                "path": [
+                    "${workspaceFolder}/**"
+                ],
+                "limitSymbolsToIncludedHeaders": true
+            },
+            "forcedInclude": [],
+            "compilerArgs": [
+                "-w",
+                "-Wno-everything"
+            ]
+        }
+    ],
+    "version": 4
+}

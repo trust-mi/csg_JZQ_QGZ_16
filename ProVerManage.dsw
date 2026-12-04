@@ -1,0 +1,94 @@
+Microsoft Developer Studio Workspace File, Format Version 6.00
+# WARNING: DO NOT EDIT OR DELETE THIS WORKSPACE FILE!
+
+###############################################################################
+
+Project: "DelpSecondLib"=.\DelpSecondLib\DelpSecondLib.dsp - Package Owner=<4>
+
+Package=<5>
+{{{
+    begin source code control
+    "$/DF6203_ARM9/DelpSecondLib", NFPAAAAA
+    .\delpsecondlib
+    end source code control
+}}}
+
+Package=<4>
+{{{
+}}}
+
+###############################################################################
+
+Project: "Project"=.\Project\Project.dsp - Package Owner=<4>
+
+Package=<5>
+{{{
+    begin source code control
+    "$/DF6203_ARM9/Project", PFPAAAAA
+    .\project
+    end source code control
+}}}
+
+Package=<4>
+{{{
+}}}
+
+###############################################################################
+
+Project: "VCLib"=.\vcLib\VCLib.dsp - Package Owner=<4>
+
+Package=<5>
+{{{
+    begin source code control
+    "$/DF6203_ARM9/VCLib", RDPAAAAA
+    .
+    end source code control
+}}}
+
+Package=<4>
+{{{
+}}}
+
+###############################################################################
+
+Project: "VerManage"=.\VerManage.dsp - Package Owner=<4>
+
+Package=<5>
+{{{
+    begin source code control
+    "$/DF6203_ARM9", SFQAAAAA
+    .
+    end source code control
+}}}
+
+Package=<4>
+{{{
+    Begin Project Dependency
+    Project_Dep_Name DelpSecondLib
+    End Project Dependency
+    Begin Project Dependency
+    Project_Dep_Name Project
+    End Project Dependency
+    Begin Project Dependency
+    Project_Dep_Name VCLib
+    End Project Dependency
+}}}
+
+###############################################################################
+
+Global:
+
+Package=<5>
+{{{
+    begin source code control
+    "$/DF6203_ARM9", HGNAAAAA
+    .
+    end source code control
+}}}
+
+Package=<3>
+{{{
+}}}
+
+###############################################################################
+

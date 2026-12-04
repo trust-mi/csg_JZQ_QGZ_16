@@ -1,0 +1,53 @@
+﻿@'
+# ARM Linux 交叉编译产物
+*.o
+*.a
+*.depend
+*.d
+
+# VC6 中间文件
+*.obj
+*.pch
+*.sbr
+*.pdb
+*.idb
+*.ilk
+*.ncb
+*.opt
+*.plg
+*.aps
+*.bsc
+*.res
+
+# 编译输出目录
+Debug/
+output/
+
+# 仿真程序和崩溃转储
+*.exe
+*.stackdump
+
+# 本机工具
+cygwin1.dll
+
+# 旧的 SourceSafe 绑定
+*.scc
+
+# 系统垃圾
+Thumbs.db
+Desktop.ini
+
+# 打包结果和临时目录
+*.zip
+*.gz
+修改模块远程升级/
+实时转存+电流曲线/
+'@ | Set-Content -Path .gitignore -Encoding utf8
+
+@'
+* text=auto
+Makefile text eol=lf
+*.mk text eol=lf
+*.sh text eol=lf
+'@ | Set-Content -Path .gitattributes -Encoding utf8
+Add-Content -Path .gitignore -Value "*.lib" -Encoding utf8

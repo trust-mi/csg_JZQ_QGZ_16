@@ -1,0 +1,19 @@
+{
+    "files.encoding": "gb2312",
+    "files.autoGuessEncoding": true,
+    "C_Cpp.default.configurationProvider": "ms-vscode.cpptools",
+    "C_Cpp.default.compilerPath": "cl.exe",
+    "C_Cpp.default.intelliSenseMode": "msvc-x64",
+    "C_Cpp.default.cStandard": "c99",
+    "C_Cpp.default.cppStandard": "c++11",
+    "C_Cpp.errorSquiggles": "disabled",
+    "C_Cpp.autocomplete": "default",
+    "C_Cpp.intelliSenseEngine": "default",
+    "C_Cpp.workspaceSymbols.maxSymbols": 50000,
+    "C_Cpp.diagnosticSeverityOverrides": {
+        "tagged_parser": "ignore"
+    },
+    "C_Cpp.loggingLevel": "none",
+    "problems.showCurrentInStatus": false,
+    "C_Cpp.intelliSenseCache": "disabled"
+}
