@@ -106,7 +106,79 @@ const TDICfg_CSG DICfg_CSG[]=
 	{MSF_LP_CNT,			NULLP,		0x03110000},	//掉电总次数
 	{MSF_LP_TIME_TOTAL,		NULLP,		0x0311000C},	//掉电总累计时间
 	{MSF_LP_TIME_HAPPEN,	NULLP,		0x03110101},	//(上一次)掉电发生时刻
-	{MSF_LP_TIME_OVER,		NULLP,		0x03111201}		//(上一次)掉电结束时刻
+	{MSF_LP_TIME_OVER,		NULLP,		0x03111201},	//(上一次)掉电结束时刻
+	{MSF_LOAD_MODE,			NULLP,		0x04000901},	//负荷记录模式字
+	{MSF_LOAD_GAP_1,		NULLP,		0x04000A02},	//第1类负荷记录间隔时间
+	{MSF_LOAD_GAP_2,		NULLP,		0x04000A03},	//第2类负荷记录间隔时间
+	{MSF_LOAD_GAP_3,		NULLP,		0x04000A04},	//第3类负荷记录间隔时间
+	{MSF_LOAD_GAP_4,		NULLP,		0x04000A05},	//第4类负荷记录间隔时间
+	{MSF_LOAD_GAP_5,		NULLP,		0x04000A06},	//第5类负荷记录间隔时间
+	{MSF_LOAD_GAP_6,		NULLP,		0x04000A07},	//第6类负荷记录间隔时间
+	{MSF_LOAD_VA,			NULLP,		0x06100101},	//A相电压
+	{MSF_LOAD_VB,			NULLP,		0x06100102},	//B相电压
+	{MSF_LOAD_VC,			NULLP,		0x06100103},	//C相电压
+	{MSF_LOAD_V,			NULLP,		0x061001FF},	//电压曲线数据块
+	{MSF_LOAD_IA,			NULLP,		0x06100201},	//A相电流
+	{MSF_LOAD_IB,			NULLP,		0x06100202},	//B相电流
+	{MSF_LOAD_IC,			NULLP,		0x06100203},	//C相电流
+	{MSF_LOAD_I,			NULLP,		0x061002FF},	//电流曲线数据块
+	{MSF_LOAD_P0,			NULLP,		0x06100300},	//总有功功率
+	{MSF_LOAD_PA,			NULLP,		0x06100301},	//A相有功功率
+	{MSF_LOAD_PB,			NULLP,		0x06100302},	//B相有功功率
+	{MSF_LOAD_PC,			NULLP,		0x06100303},	//C相有功功率
+	{MSF_LOAD_P,			NULLP,		0x061003FF},	//有功功率曲线数据块
+	{MSF_LOAD_Q0,			NULLP,		0x06100400},	//总无功功率
+	{MSF_LOAD_QA,			NULLP,		0x06100401},	//A相无功功率
+	{MSF_LOAD_QB,			NULLP,		0x06100402},	//B相无功功率
+	{MSF_LOAD_QC,			NULLP,		0x06100403},	//C相无功功率
+	{MSF_LOAD_Q,			NULLP,		0x061004FF},	//无功功率曲线数据块
+	{MSF_LOAD_PE0,			NULLP,		0x06100500},	//总功率因数
+	{MSF_LOAD_PEA,			NULLP,		0x06100501},	//A相功率因数
+	{MSF_LOAD_PEB,			NULLP,		0x06100502},	//B相功率因数
+	{MSF_LOAD_PEC,			NULLP,		0x06100503},	//C相功率因数
+	{MSF_LOAD_PE,			NULLP,		0x061005FF},	//功率因数曲线数据块
+	{MSF_LOAD_AP,			NULLP,		0x06100601},	//正向有功总电能
+	{MSF_LOAD_AR,			NULLP,		0x06100602},	//反向有功总电能
+	{MSF_LOAD_RP,			NULLP,		0x06100603},	//组合无功1总电能
+	{MSF_LOAD_RR,			NULLP,		0x06100604},	//组合无功2总电能
+	{MSF_LOAD_PR,			NULLP,		0x061006FF},	//有功、无功总电能数据块
+	{MSF_LOAD_R1,			NULLP,		0x06100701},	//第一象限无功总电能
+	{MSF_LOAD_R2,			NULLP,		0x06100702},	//第二象限无功总电能
+	{MSF_LOAD_R3,			NULLP,		0x06100703},	//第三象限无功总电能
+	{MSF_LOAD_R4,			NULLP,		0x06100704},	//第四象限无功总电能
+	{MSF_LOAD_RF,			NULLP,		0x061007FF},	//四象限无功曲线数据块
+	{MSF_LOAD_XLP,			NULLP,		0x06100801},	//当前有功需量
+	{MSF_LOAD_XLQ,			NULLP,		0x06100802},	//当前无功需量
+	{MSF_LOAD_XL,			NULLP,		0x061008FF}		//当前需量曲线数据块
+};
+
+typedef struct
+{
+	DWORD blockDI;
+	DWORD subDIs[4];
+	BYTE subCount;
+	BYTE byteLen;
+}DIGroup;
+
+static const DIGroup g_MultDIGroup[] = {
+	{0x061001FF, {0x06100101, 0x06100102, 0x06100103},				3,2},
+	{0x061002FF, {0x06100201, 0x06100202, 0x06100203},				3,3},
+	{0x061003FF, {0x06100300, 0x06100301, 0x06100302, 0x06100303},	4,3},
+	{0x061004FF, {0x06100400, 0x06100401, 0x06100402, 0x06100403},	4,3},
+	{0x061005FF, {0x06100500, 0x06100501, 0x06100502, 0x06100503},	4,2},
+	{0x061006FF, {0x06100601, 0x06100602, 0x06100603, 0x06100604},	4,4},
+	{0x061007FF, {0x06100701, 0x06100702, 0x06100703, 0x06100704},	4,4},
+	{0x061008FF, {0x06100801, 0x06100802},							2,3},
+};
+
+static const DIGroup g_SingDIGroup[] = {
+	{0x061001FF, {0x06100101},	1,2},
+	{0x061002FF, {0x06100201},	1,3},
+	{0x061003FF, {0x06100300},	1,3},
+	{0x061004FF, {0x06100400},	1,3},
+	{0x061005FF, {0x06100500},	1,2},
+	{0x061006FF, {0x06100601},	1,4},
+	{0x061008FF, {0x06100801},	1,3},
 };
 //////////////////////////////////////////////////////////////////////////
 extern BOOL bSaveErrFrameEn;
@@ -1921,6 +1993,28 @@ DWORD dwDMDataMode=sys_CSGGetDMDataMode();
 			SetSFlag(MSF_IA,0);
 		}
 	}
+	if (byFlag&BIT5)						//负荷记录采集
+	{
+		if ((byType&0x30) == 0x30)
+		{
+			SetSFlag(MSF_LOAD_PR,0);
+			SetSFlag(MSF_LOAD_RF,0);
+			SetSFlag(MSF_LOAD_V,0);
+			SetSFlag(MSF_LOAD_I,0);
+			SetSFlag(MSF_LOAD_P,0);
+			SetSFlag(MSF_LOAD_Q,0);
+			SetSFlag(MSF_LOAD_PE,0);
+		}
+		else
+		{
+			SetSFlag(MSF_LOAD_AP,0);
+			SetSFlag(MSF_LOAD_AR,0);
+			SetSFlag(MSF_LOAD_VA,0);
+			SetSFlag(MSF_LOAD_IA,0);
+			SetSFlag(MSF_LOAD_P0,0);
+			SetSFlag(MSF_LOAD_PE0,0);
+		}
+	}
 }
 ////////////////////////////////////////////
 //	函 数 名 : SetVIPDIFlag
@@ -2079,15 +2173,19 @@ DWORD dwDI;
 			else
 				wMSF = DITOMSF(TRUE,dwDI);
 
+			if (wMSF == 0xFFFF)
+				return;
+
 			if (MSF_DTM == wMSF)
 			{
 				pMP = pGetMP(wMPNo);
 				if (pMP)
 					ClearDataFlag(BIT0,pMP->Cfg.Met.byUserType);			
 			}
-			
-			if (wMSF == 0xFFFF)
-				return;
+			if (0x061000FF == (dwDI & 0xFFFF00FF))
+			{
+				SetMpFlagExpand(wMPNo,dwDI);
+			}
 		}
 		else
 		{
@@ -2338,6 +2436,55 @@ DWORD dwDI;
 				break;
 			case MSF_LP_TIME_TOTAL:
 				Rec_LostPowerInfo(pData,byLen,31);	//掉电总累计时间
+				break;
+			case MSF_LOAD_MODE:
+				Rec_Load_Mode(pData,byLen);
+				break;
+			case MSF_LOAD_GAP_1:
+			case MSF_LOAD_GAP_2:
+			case MSF_LOAD_GAP_3:
+			case MSF_LOAD_GAP_4:
+			case MSF_LOAD_GAP_5:
+			case MSF_LOAD_GAP_6:
+				Rec_Load_Gap(pData,byLen,LLBYTE(dwDI));
+				break;
+			case MSF_LOAD_AP:
+			case MSF_LOAD_AR:
+			case MSF_LOAD_RP:
+			case MSF_LOAD_RR:
+			case MSF_LOAD_PR:
+			case MSF_LOAD_R1:
+			case MSF_LOAD_R2:
+			case MSF_LOAD_R3:
+			case MSF_LOAD_R4:
+			case MSF_LOAD_RF:
+			case MSF_LOAD_V:
+			case MSF_LOAD_VA:
+			case MSF_LOAD_VB:
+			case MSF_LOAD_VC:
+			case MSF_LOAD_I:
+			case MSF_LOAD_IA:
+			case MSF_LOAD_IB:
+			case MSF_LOAD_IC:
+			case MSF_LOAD_P:
+			case MSF_LOAD_P0:
+			case MSF_LOAD_PA:
+			case MSF_LOAD_PB:
+			case MSF_LOAD_PC:
+			case MSF_LOAD_Q:
+			case MSF_LOAD_Q0:
+			case MSF_LOAD_QA:
+			case MSF_LOAD_QB:
+			case MSF_LOAD_QC:
+			case MSF_LOAD_PE:
+			case MSF_LOAD_PE0:
+			case MSF_LOAD_PEA:
+			case MSF_LOAD_PEB:
+			case MSF_LOAD_PEC:
+			case MSF_LOAD_XLP:
+			case MSF_LOAD_XLQ:
+			case MSF_LOAD_XL:
+				Rec_LoadData(pData,byLen,LHBYTE(dwDI),LLBYTE(dwDI));
 				break;
 			}
 		}
@@ -4423,4 +4570,665 @@ WORD wNo;
 		}
 	}
 	return TRUE;
+}
+
+
+static BOOL IsAllBcd(BYTE *pdata, BYTE len)
+{
+BYTE byI;
+
+	for(byI=0; byI<len; byI++)
+	{
+		if(((*pdata & 0x0F) > 0x09)||((*pdata & 0xF0) > 0x90))
+			return FALSE;
+		pdata++;
+	}
+	return TRUE;
+}
+
+static BYTE DA2MP(WORD wDA,WORD *wArry)
+{
+BYTE byDA1;
+BYTE byDA2;
+BYTE byI;
+BYTE byNum;
+
+	byNum = 0;
+	if (wDA == 0xFFFF)
+		wArry[byNum++] = 0xFFFF;
+	else if (wDA == 0x0000)
+		wArry[byNum++] = 0xFFFF;
+	else
+	{
+		byDA1 = LOBYTE(wDA);
+		byDA2 = HIBYTE(wDA);
+		if ((byDA1==0x00) || (byDA2==0x00))
+			wArry[byNum++] = 0xFFFF;
+		else
+		{
+			for(byI=0;byI<8;byI++)
+			{
+				if(byDA1&(BYTE)(1<<byI))
+					wArry[byNum++] = (WORD)((byDA2-1)*8+byI+1);
+			}
+		}
+	}
+	return byNum;
+}
+
+void SetLoadInfoFlag(void)
+{
+	SetSFlag(MSF_LOAD_MODE,0);
+	SetSFlag(MSF_LOAD_GAP_1,0);
+	SetSFlag(MSF_LOAD_GAP_2,0);
+	SetSFlag(MSF_LOAD_GAP_3,0);
+	SetSFlag(MSF_LOAD_GAP_4,0);
+	SetSFlag(MSF_LOAD_GAP_5,0);
+	SetSFlag(MSF_LOAD_GAP_6,0);
+}
+
+void SetLoadDIFlag(void)
+{
+TGy *pGy = NULL;
+TMP *pMP = NULL;
+WORD wIndex;
+WORD wMPNum;
+BOOL bRc;
+
+	pGy = GetRouterGy_CSG();
+	CHECKPTR0(pGy);
+	wMPNum = pGy->wMPNum;
+	pGy->pDI = pGy->apDI;
+	for (wIndex=0;wIndex<wMPNum;wIndex++,pGy->pDI++)
+	{
+		pMP = pGetMP(pGy->pDI->wMPNo);
+		if (pMP)
+		{
+			bRc = TRUE;
+			if (IsMp97Drive(pGy->pDI->wMPNo))
+				bRc = FALSE;
+			if (bRc)
+			{
+				if (pMP->Cfg.Met.tMeterWork.LoadInfo.wLoadMode)
+				{
+					SetDataDIFlag(BIT5,pMP->Cfg.Met.byUserType);
+					pMP->Cfg.Met.tMeterWork.byTaskFlag &= ~BIT3;
+				}
+			}
+		}
+	}
+}
+
+void SetMpGatherFlag(WORD wMPNo,BYTE byCnt,DWORD *pDI)
+{
+TGy *pGy = NULL;
+TMP *pMP = NULL;
+BYTE byI;
+WORD wIndex;
+WORD wMPNum;
+WORD wMSF;
+DWORD dwDI;
+BOOL bRc;
+
+	bRc = FALSE;
+	pGy = GetRouterGy_CSG();
+	if (pGy)
+	{
+		wMPNum = pGy->wMPNum;
+		pGy->pDI = pGy->apDI;
+		for (wIndex=0;wIndex<wMPNum;wIndex++,pGy->pDI++)
+		{
+			if (pGy->pDI->wMPNo == wMPNo)
+			{
+				pMP = pGetMP(wMPNo);
+				if (pMP)
+				{
+					if (pMP->byValid == 1)
+						bRc = TRUE;
+				}
+				break;
+			}
+		}
+	}
+
+	if (bRc && (pDI != NULL))
+	{
+		for (byI=0;byI<byCnt;byI++)
+		{
+			dwDI = pDI[byI];
+			if (IsMp97Drive(wMPNo))
+				wMSF = DITOMSF(FALSE,dwDI);
+			else
+				wMSF = DITOMSF(TRUE,dwDI);
+			if (wMSF != 0xFFFF)
+				SetSFlag(wMSF,0);
+		}
+	}
+}
+
+void SetMpFlagExpand(WORD wMPNo, DWORD id)
+{
+BYTE byI;
+
+	if (IsVipMP(wMPNo))
+	{
+		for (byI = 0; byI < sizeof(g_MultDIGroup)/sizeof(g_MultDIGroup[0]); byI++)
+		{
+			if (g_MultDIGroup[byI].blockDI == id)
+			{
+				SetMpGatherFlag(wMPNo, g_MultDIGroup[byI].subCount, (DWORD*)g_MultDIGroup[byI].subDIs);
+				return;
+			}
+		}
+	}
+	else
+	{
+		for (byI = 0; byI < sizeof(g_SingDIGroup)/sizeof(g_SingDIGroup[0]); byI++)
+		{
+			if (g_SingDIGroup[byI].blockDI == id)
+			{
+				SetMpGatherFlag(wMPNo, g_SingDIGroup[byI].subCount, (DWORD*)g_SingDIGroup[byI].subDIs);
+				return;
+			}
+		}
+	}
+}
+
+void SetTaskFlag(TCSGGTaskCfg *pCfg)
+{
+TMP *pMp = NULL;
+TGy *pGy = NULL;
+TMPInfo *pDI = NULL;
+WORD wMPNo;
+WORD wMPNum;
+WORD wMpList[8];
+WORD wI;
+BYTE byDANum;
+BYTE byDINum;
+BYTE byMpNum;
+BYTE byI;
+BYTE byJ;
+
+	CHECKPTR0(pCfg);
+	byDANum = (pCfg->byDANum>ArraySize(pCfg->awDA))?ArraySize(pCfg->awDA):pCfg->byDANum;
+	byDINum = (pCfg->byDINum>ArraySize(pCfg->adwDI))?ArraySize(pCfg->adwDI):pCfg->byDINum;
+	for (byI=0;byI<byDANum;byI++)
+	{
+		byMpNum = DA2MP(pCfg->awDA[byI],wMpList);
+		for (byJ=0;byJ<byMpNum;byJ++)
+		{
+			wMPNo = wMpList[byJ];
+			if (wMPNo == 0xFFFF)
+			{
+				pGy = GetRouterGy_CSG();
+				if (pGy)
+				{
+					wMPNum = pGy->wMPNum;
+					pDI = pGy->apDI;
+					for (wI=0;wI<wMPNum;wI++,pDI++)
+					{
+						wMPNo = pDI->wMPNo;
+						pMp = pGetMP(wMPNo);
+						if (pMp)
+						{
+							SetMpGatherFlag(wMPNo,byDINum,pCfg->adwDI);
+							pMp->Cfg.Met.tMeterWork.byTaskFlag &= ~BIT3;
+						}
+					}
+				}
+			}
+			else
+			{
+				pMp = pGetMP(wMPNo);
+				if (pMp)
+				{
+					SetMpGatherFlag(wMPNo,byDINum,pCfg->adwDI);
+					pMp->Cfg.Met.tMeterWork.byTaskFlag &= ~BIT3;
+				}
+			}
+		}
+	}
+}
+
+void Rec_Load_Mode(BYTE *pData,BYTE byLen)
+{
+BYTE byMode;
+WORD wMPNo;
+TMP *pMp = NULL;
+
+	Sub33(pData,byLen);
+	byMode = *pData;
+
+	wMPNo = GetMP();
+	pMp = pGetMP(wMPNo);
+	if (pMp)
+		pMp->Cfg.Met.tMeterWork.LoadInfo.wLoadMode = byMode;
+}
+
+void Rec_Load_Gap(BYTE *pData,BYTE byLen,BYTE byType)
+{
+WORD wData;
+WORD wMPNo;
+BYTE byNo;
+TMP *pMp = NULL;
+
+	Sub33(pData,byLen);
+	wData = MW(pData[1],pData[0]);
+	if ((byType>=2) && (byType<=0x07))
+	{
+		byNo = (BYTE)(byType-2);
+		wMPNo = GetMP();
+		pMp = pGetMP(wMPNo);
+		if (pMp)
+			pMp->Cfg.Met.tMeterWork.LoadInfo.wLoadGap[byNo] = wData;
+	}
+}
+
+void WriteMpLoadData(DWORD dwTime,BYTE byType,BYTE byNo,DWORD dwValue,BOOL block)
+{
+TMpLoadData *pMpLoadData = NULL;
+TMultMpLoadDataUnit *pMultUnit = NULL;
+TSingMpLoadDataUnit *pSingUnit = NULL;
+TSingMpLoadData *pSingMpLoadData = NULL;
+TMultMpLoadData *pMultMpLoadData = NULL;
+TMP *pMp = NULL;
+BYTE byTmp;
+WORD wMPNo;
+WORD wNo;
+WORD wFrz;
+BOOL bRc;
+DWORD dwTimeNow = 0;
+DWORD dwDTime;
+
+	wMPNo = GetMP();
+	pMp = pGetMP(wMPNo);
+	CHECKPTR0(pMp);
+
+	dwTimeNow = Time2Min(&gSysTime);
+	dwDTime = dwTime/60;
+#if (MUSER == MAR_GUI_ZHOU)
+	mpSaveLoadData(dwTimeNow);
+#endif
+	pMpLoadData = pGetMpLoadData();
+	CHECKPTR0(pMpLoadData);
+
+	SM_P(MPV_HIS);
+#if (MUSER == MAR_GUI_ZHOU)
+	if (dwDTime != gMPSData->dwMpLoadDataSTM/60)
+	{
+		SM_V(MPV_HIS);
+		return;
+	}
+#endif
+	wFrz = (WORD)(dwTime%60);
+	wFrz /= 15;
+	if (IsVipMP(wMPNo))
+	{
+		wNo = MP2VipDev(wMPNo);
+		if (wNo < MAX_ZBMULTIMETER_NUM)
+		{
+			pMultMpLoadData = &pMpLoadData->MultMpLoadData[wNo];
+			bRc = TRUE;
+			if ((pMultMpLoadData->dwAddr==pMp->Cfg.Met.dwAddr) && (pMultMpLoadData->wAddrEx==pMp->Cfg.Met.wAddrEx))
+				bRc = FALSE;
+			if (bRc)
+			{
+				pMultMpLoadData->wAddrEx = pMp->Cfg.Met.wAddrEx;
+				pMultMpLoadData->dwAddr = pMp->Cfg.Met.dwAddr;
+				memset(pMultMpLoadData->MultMpLoadDataUnit,0,sizeof(pMultMpLoadData->MultMpLoadDataUnit));
+			}
+
+			pMultUnit = &pMultMpLoadData->MultMpLoadDataUnit[wFrz];
+			if ((byType==0x01) || (byType==0x02))
+			{
+				if ((byNo>=1) && (byNo<=0x03))
+				{
+					byTmp = (BYTE)(byNo-1);
+					if (byType == 0x02)
+						byTmp += 3;
+					pMultUnit->YC[byTmp] = dwValue;
+					pMultUnit->dwYCFlag |= (DWORD)(1<<byTmp);
+				}
+			}
+			else if ((byType == 0x03) || (byType==0x04) || (byType==0x05))
+			{
+				if (byNo <= 0x03)
+				{
+					byTmp = byNo;
+					if (byType == 0x03)
+						byTmp += 6;
+					else if (byType == 0x04)
+						byTmp += 10;
+					else
+						byTmp += 14;
+					pMultUnit->YC[byTmp] = dwValue;
+					pMultUnit->dwYCFlag |= (DWORD)(1<<byTmp);
+				}
+			}
+			else if ((byType==0x06) || (byType==0x07))
+			{
+				if ((byNo>=0x01) && (byNo<=0x04))
+				{
+					byTmp = (BYTE)(byNo-1);
+					if (byType == 0x07)
+						byTmp += 4;
+					pMultUnit->CI[byTmp] = dwValue;
+					pMultUnit->dwCIFlag |= (DWORD)(1<<byTmp);
+				}
+			}
+			else if (byType==0x08)
+			{
+				if ((byNo>=0x01) && (byNo<=0x02))
+				{
+					byTmp = (BYTE)(byNo-1);
+					byTmp += 18;
+					pMultUnit->YC[byTmp] = dwValue;
+					pMultUnit->dwYCFlag |= (DWORD)(1<<byTmp);
+				}
+			}
+		}
+	}
+	else
+	{
+		if ((wMPNo >= MP_STARTNO) && (wMPNo < MP_STARTNO + MAX_MP_NUM))
+		{
+			pSingMpLoadData = &pMpLoadData->SingMpLoadData[wMPNo-MP_STARTNO];
+			bRc = TRUE;
+			if ((pSingMpLoadData->dwAddr==pMp->Cfg.Met.dwAddr) && (pSingMpLoadData->wAddrEx==pMp->Cfg.Met.wAddrEx))
+				bRc = FALSE;
+			if (bRc)
+			{
+				pSingMpLoadData->wAddrEx = pMp->Cfg.Met.wAddrEx;
+				pSingMpLoadData->dwAddr = pMp->Cfg.Met.dwAddr;
+				memset(pSingMpLoadData->SingMpLoadDataUnit,0,sizeof(pSingMpLoadData->SingMpLoadDataUnit));
+			}
+
+			pSingUnit = &pSingMpLoadData->SingMpLoadDataUnit[wFrz];
+			if (byType == 0x01)
+			{
+				if (byNo == 0x01)
+				{
+					pSingUnit->YC[0] = dwValue;
+					pSingUnit->byYCFlag |= BIT0;
+				}
+			}
+			else if (byType == 0x02)
+			{
+				if (byNo == 0x01)
+				{
+					pSingUnit->YC[1] = dwValue;
+					pSingUnit->byYCFlag |= BIT1;
+				}
+			}
+			else if (byType == 0x03)
+			{
+				if (byNo == 0x00)
+				{
+					pSingUnit->YC[2] = dwValue;
+					pSingUnit->byYCFlag |= BIT2;
+				}
+			}
+			else if (byType == 0x05)
+			{
+				if (byNo == 0x00)
+				{
+					pSingUnit->YC[3] = dwValue;
+					pSingUnit->byYCFlag |= BIT3;
+				}
+			}
+			else if (byType == 0x08)
+			{
+				if (byNo == 0x01)
+				{
+					pSingUnit->YC[4] = dwValue;
+					pSingUnit->byYCFlag |= BIT4;
+				}
+			}
+			else if (byType == 0x06)
+			{
+				if ((byNo>=0x01) && (byNo<=0x02))
+				{
+					byTmp = (BYTE)(byNo-1);
+					pSingUnit->CI[byTmp] = dwValue;
+					pSingUnit->byCIFlag |= (BYTE)(1<<byTmp);
+				}
+			}
+		}
+	}
+	if ((byType>=1) && (byType<=8))
+	{
+		if (byType <= 2)
+			byTmp = 0;
+		else if (byType <= 4)
+			byTmp = 1;
+		else
+			byTmp = (BYTE)(byType-3);
+		pMp->Cfg.Met.tMeterWork.LoadInfo.wLoadFlag |= (BYTE)(1<<byTmp);
+	}
+	SM_V(MPV_HIS);
+}
+
+void Rec_LoadData(BYTE *pData,BYTE byLen,BYTE byType,BYTE byNo)
+{
+BYTE byPack;
+BYTE byI;
+BYTE byJ;
+BYTE byTmp;
+BYTE byNum;
+WORD wTmp;
+DWORD dwTmp;
+DWORD dwTime;
+TTime Time;
+BOOL bSign;
+
+	CHECKPTR0(pData);
+	if (byLen >= 5)
+	{
+		Sub33(pData,byLen);
+		memset(&Time,0,sizeof(TTime));
+		Time.Min = Bcd2Bin(pData[0]);
+		Time.Hour = Bcd2Bin(pData[1]);
+		Time.Day = Bcd2Bin(pData[2]);
+		Time.Mon = Bcd2Bin(pData[3]);
+		Time.wYear = (WORD)(Bcd2Bin(pData[4])+2000);
+		if (TimeIsValid(&Time))
+		{
+			dwTime = Time2Min(&Time);
+			byLen -= 5;
+			pData += 5;
+
+			if ((byType==0x01) || (byType==0x05))
+			{
+				if (byNo == 0xFF)
+				{
+					byTmp = (BYTE)((byType==0x05)?0:1);
+					byPack = (byType==0x05)?(BYTE)(byLen/8):(BYTE)(byLen/6);
+					for (byI=0;byI<byPack;byI++)
+					{
+						for (byJ=0;byJ<(BYTE)((byType==0x05)?4:3);byJ++)
+						{
+							if(IsAllBcd(pData,2))
+							{
+								wTmp = MW(pData[1],pData[0]);
+								bSign = FALSE;
+								if (byType == 0x05)
+								{
+									if (pData[1]&BIT7)
+										bSign = TRUE;
+								}
+								if (bSign)
+								{
+									wTmp = MW((BYTE)(pData[1]&0x7F),pData[0]);
+									dwTmp = WBcd2Bin(wTmp);
+									dwTmp = (DWORD)(0-dwTmp);
+								}
+								else
+									dwTmp = WBcd2Bin(wTmp);
+								WriteMpLoadData((DWORD)(dwTime+byI*15),byType,(BYTE)(byJ+byTmp),dwTmp,TRUE);
+							}
+							pData += 2;
+						}
+					}
+				}
+				else
+				{
+					byPack = (BYTE)(byLen/2);
+					for (byI=0;byI<byPack;byI++)
+					{
+						if(IsAllBcd(pData,2))
+						{
+							wTmp = MW(pData[1],pData[0]);
+							bSign = FALSE;
+							if (byType == 0x05)
+							{
+								if (pData[1]&BIT7)
+									bSign = TRUE;
+							}
+							if (bSign)
+							{
+								wTmp = MW((BYTE)(pData[1]&0x7F),pData[0]);
+								dwTmp = WBcd2Bin(wTmp);
+								dwTmp = (DWORD)(0-dwTmp);
+							}
+							else
+								dwTmp = WBcd2Bin(wTmp);
+							WriteMpLoadData((DWORD)(dwTime+byI*15),byType,byNo,dwTmp,FALSE);
+						}
+						pData += 2;
+					}
+				}
+			}
+			else if ((byType==0x02) || (byType==0x03) || (byType==0x04) || (byType==0x08))
+			{
+				if (byNo == 0xFF)
+				{
+					if(byType==0x02)
+					{
+						byTmp = 1;
+						byNum = 3;
+						byPack = (BYTE)(byLen/9);
+					}
+					else if(byType==0x08)
+					{
+						byTmp = 1;
+						byNum = 2;
+						byPack = (BYTE)(byLen/6);
+					}
+					else
+					{
+						byTmp = 0;
+						byNum = 4;
+						byPack = (BYTE)(byLen/12);
+					}
+					for (byI=0;byI<byPack;byI++)
+					{
+						for (byJ=0;byJ<byNum;byJ++)
+						{
+							if(IsAllBcd(pData,3))
+							{
+								dwTmp = MDW(0,pData[2],pData[1],pData[0]);
+								bSign = FALSE;
+								if (pData[2]&BIT7)
+									bSign = TRUE;
+								if (bSign)
+								{
+									dwTmp = MDW(0,(BYTE)(pData[2]&0x7F),pData[1],pData[0]);
+									dwTmp = DWBcd2Bin(dwTmp);
+									dwTmp = (DWORD)(0-dwTmp);
+								}
+								else
+									dwTmp = DWBcd2Bin(dwTmp);
+								WriteMpLoadData((DWORD)(dwTime+byI*15),byType,(BYTE)(byJ+byTmp),dwTmp,TRUE);
+							}
+							pData += 3;
+						}
+					}
+				}
+				else
+				{
+					byPack = (BYTE)(byLen/3);
+					for (byI=0;byI<byPack;byI++)
+					{
+						if(IsAllBcd(pData,3))
+						{
+							dwTmp = MDW(0,pData[2],pData[1],pData[0]);
+							bSign = FALSE;
+							if (pData[2]&BIT7)
+								bSign = TRUE;
+							if (bSign)
+							{
+								dwTmp = MDW(0,(BYTE)(pData[2]&0x7F),pData[1],pData[0]);
+								dwTmp = DWBcd2Bin(dwTmp);
+								dwTmp = (DWORD)(0-dwTmp);
+							}
+							else
+								dwTmp = DWBcd2Bin(dwTmp);
+							WriteMpLoadData((DWORD)(dwTime+byI*15),byType,byNo,dwTmp,FALSE);
+						}
+						pData += 3;
+					}
+				}
+			}
+			else if ((byType==0x06) || (byType==0x07))
+			{
+				if (byNo == 0xFF)
+				{
+					byPack = (BYTE)(byLen/16);
+					for (byI=0;byI<byPack;byI++)
+					{
+						for (byJ=1;byJ<=4;byJ++)
+						{
+							if(IsAllBcd(pData,4))
+							{
+								dwTmp = MDW(pData[3],pData[2],pData[1],pData[0]);
+								bSign = FALSE;
+								if ((byJ==0x03) || (byJ==0x04))
+								{
+									if (pData[3]&BIT7)
+										bSign = TRUE;
+								}
+								if (bSign)
+								{
+									dwTmp = MDW((BYTE)(pData[3]&0x7F),pData[2],pData[1],pData[0]);
+									dwTmp = DWBcd2Bin(dwTmp);
+									dwTmp = (DWORD)(0-dwTmp);
+								}
+								else
+									dwTmp = DWBcd2Bin(dwTmp);
+								WriteMpLoadData((DWORD)(dwTime+byI*15),byType,byJ,dwTmp,TRUE);
+							}
+							pData += 4;
+						}
+					}
+				}
+				else
+				{
+					byPack = (BYTE)(byLen/4);
+					for (byI=0;byI<byPack;byI++)
+					{
+						if(IsAllBcd(pData,4))
+						{
+							dwTmp = MDW(pData[3],pData[2],pData[1],pData[0]);
+							bSign = FALSE;
+							if ((byNo==0x03) || (byNo==0x04))
+							{
+								if (pData[3]&BIT7)
+									bSign = TRUE;
+							}
+							if (bSign)
+							{
+								dwTmp = MDW((BYTE)(pData[3]&0x7F),pData[2],pData[1],pData[0]);
+								dwTmp = DWBcd2Bin(dwTmp);
+								dwTmp = (DWORD)(0-dwTmp);
+							}
+							else
+								dwTmp = DWBcd2Bin(dwTmp);
+							WriteMpLoadData((DWORD)(dwTime+byI*15),byType,byNo,dwTmp,FALSE);
+						}
+						pData += 4;
+					}
+				}
+			}
+		}
+	}
 }

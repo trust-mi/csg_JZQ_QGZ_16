@@ -73,9 +73,10 @@ BYTE byTmp;
 	case FO_MID://中间帧
 		//复制首帧的帧头信息+第一个数据单元前2个字节的值，为了复制EC1,EC2
 		memcpy( pAfnBaseUp->pTxCtrl->GBTx[pAfnBaseUp->pTxCtrl->byWIndex%CSG_BUF_NUM].Buf, 
-			pAfnBaseUp->pTxCtrl->GBTx[(pAfnBaseUp->pTxCtrl->byWIndex-1)%CSG_BUF_NUM].Buf,
+			pAfnBaseUp->pTxCtrl->GBTx[(BYTE)(pAfnBaseUp->pTxCtrl->byWIndex-1)%CSG_BUF_NUM].Buf,
 			sizeof(TCSG_EXCEPT_TAIL)-sizeof(BYTE));
 		pAfnBaseUp->pFrame->dataHead.bySeq &= ~(FIR|FIN);
+		pAfnBaseUp->pFrame->dataHead.bySeq &= ~CON;
 		byTmp = pAfnBaseUp->pFrame->dataHead.bySeq&0x0F;
         pAfnBaseUp->pFrame->dataHead.bySeq &= 0xF0;
 		pAfnBaseUp->pFrame->dataHead.bySeq |= (byTmp+1)&0x0F;//2011.11.5 sj
@@ -252,6 +253,14 @@ BOOL CSGBufIsEnough( TCSG_DATA_SHELL_BASE *pShBaseUp, DWORD dwFnSize )
 void StartNewFrame(TCSG_FULL_FRAME_AFN_BASE *pAfnBaseDwn, TCSG_DATA_SHELL_BASE *pShBaseUp)
 {
 	AddTp( pAfnBaseDwn, pShBaseUp );
+	if (pAfnBaseDwn == NULL)
+	{
+		if ((pShBaseUp->_pFullFrame->pFrame->dataHead.byAFN == AT_AFN_12)
+			||(pShBaseUp->_pFullFrame->pFrame->dataHead.byAFN == AT_AFN_13))
+		{
+			pShBaseUp->_pFullFrame->pFrame->dataHead.bySeq |= CON;
+		}
+	}
 	Add( pShBaseUp, ATE_TAIL);
 	//使用下一个缓冲区
 	_SmockWrite( pShBaseUp->_pFullFrame, pShBaseUp, FO_MID );
@@ -889,12 +898,12 @@ const TDI2Size * pTD2Size;
 					Trace("初始化数组排序错误！");
 					return FALSE;
 				}
-				*pFirstDI2Size = pTD2Size;
+				*pFirstDI2Size = (TDI2Size *)pTD2Size;
 				*pCnt = (BYTE)GET_DISETS_CNT(byArrfn2Size[wI].dwSize);
 				*pInc = (WORD)GET_DISETS_INC(byArrfn2Size[wI].dwSize);
 				return TRUE;
 			}
-			*pFirstDI2Size = &byArrfn2Size[wI];
+			*pFirstDI2Size = (TDI2Size *)&byArrfn2Size[wI];
 			*pCnt = 1;
 			*pInc = 1;
 			return TRUE;

@@ -58,9 +58,13 @@ DWORD dwHisbufSize=0;
 	if(dwHisbufSize < (sizeof(TGRPMonData)*MAX_GRP_NUM+4))
 		dwHisbufSize = sizeof(TGRPMonData)*MAX_GRP_NUM+4;
 	
+	if (dwHisbufSize < (DWORD)((MAX_ZBMULTIMETER_NUM*sizeof(TMultMpLoadDataUnit)*4)+sizeof(WORD)*MAX_ZBMULTIMETER_NUM))
+		dwHisbufSize = (DWORD)((MAX_ZBMULTIMETER_NUM*sizeof(TMultMpLoadDataUnit)*4)+sizeof(WORD)*MAX_ZBMULTIMETER_NUM);
+	if (dwHisbufSize < (DWORD)(MAX_MP_NUM*sizeof(TSingMpLoadDataUnit)*4))
+		dwHisbufSize = (DWORD)(MAX_MP_NUM*sizeof(TSingMpLoadDataUnit)*4);
 	if(dwHisbufSize < 0x2000)
 		dwHisbufSize = 0x2000;
-	dwHisbufSize	+= 256;
+	dwHisbufSize	+= sizeof(THisBuf);
 	pHisBuf	= (THisBuf*)MemAlloc(dwHisbufSize,MMID_HIS);
 }
 
@@ -344,14 +348,9 @@ TSysCfg *pCfg=&gSysCfg;
 	#endif
 #elif(MT_MODULE == MT_DF6203_FK)//负控
 #elif(MT_MODULE == MT_DF6203_JZQ)//集中器
-		//主动上报屏蔽字
-		pCfg->AmlUpMask[6]	= 0x0C;
-		pCfg->AmlUpMask[7]	= 0x38;
-		//告警判断屏蔽字
-		pCfg->AmlMask[6]	= 0x0C;
-		pCfg->AmlMask[7]	= 0x38;
-		//冻结数据采集模式字
-		pCfg->dwDMDataMode  = 0;
+	#if(CSG_PROVINCE == _CGS_GUIZHOU_)
+		InitCSGTaskPara();
+	#endif
 #endif
 		pCfg->dwOldVer = MVER_SOFTWARE;
 		FreshPara(FLAG_SYS);

@@ -536,6 +536,8 @@ typedef struct _TMPSData{ //测量点所有数据集合
 	DWORD  dwSingMPLastDSTM;
 	DWORD  dwSingMPLastMSTM;
 
+	DWORD	dwMpLoadDataSTM;						//负荷记录存盘时间
+
 	DWORD	dwLastTimeErrUp;
 	BYTE	abyTimeErr[(MAX_MP_NUM+7)/8];
 	BYTE	abyBatErr[(MAX_MP_NUM+7)/8];			//时钟电池异常
@@ -648,6 +650,55 @@ void mpCSGWriteAlmARD21(WORD wMPNo,BYTE byAlmNo,const BYTE MPFlag[],BYTE bySize,
 void mpCSGTimeErrDaemon(WORD wMPNo,DWORD dwTime);
 void mpCSGBatErrDaemon(WORD wMPNo,DWORD dwData);
 void mpCSGPayAlmDaemon(WORD wMPNo,DWORD dwCI);
+
+typedef struct  
+{
+	long	YC[5];														//0-A相电压、1-A相电流、2-总有功功率 3-总功率因数 4-当前有功需量
+	BYTE	byYCFlag;													//BIT0-A相电压 BIT1-A相电流 BIT2-总有功功率 BIT3-总功率因数
+	DWORD	CI[2];														//0-正向有功总电能，反向有功总电能	
+	BYTE	byCIFlag;													//BIT0-正向有功总电能 BIT1-反向有功总电能
+}TSingMpLoadDataUnit;
+
+typedef struct  
+{
+	WORD wAddrEx;														//表计地址
+	DWORD dwAddr;														//表计地址
+	TSingMpLoadDataUnit SingMpLoadDataUnit[4];
+}TSingMpLoadData;
+
+typedef struct
+{
+	long  YC[20];														//0~2 A~C电压、3~5 A~C电流、6~9有功功率、10~13无功功率，14~17功率因数，18~19当前有功、无功需量
+	DWORD dwYCFlag;														//遥测数据有效标识
+	DWORD CI[8];														//0-正向有功总，1-反向有功总，2-正向无功总，3-反向无功总,4-7四象限无功总
+	DWORD dwCIFlag;														//电量数据有效标识
+}TMultMpLoadDataUnit;
+
+typedef struct  
+{
+	WORD wAddrEx;														//表计地址
+	DWORD dwAddr;														//表计地址
+	TMultMpLoadDataUnit MultMpLoadDataUnit[4];
+}TMultMpLoadData;
+
+typedef struct  
+{
+	DWORD			dwImagicB;
+	TSingMpLoadData SingMpLoadData[MAX_MP_NUM];
+	TMultMpLoadData MultMpLoadData[MAX_ZBMULTIMETER_NUM];
+	DWORD			dwImagicE;
+}TMpLoadData;
+
+typedef struct  
+{
+	DWORD dwFrzTime;													//冻结时标
+	TSingMpLoadDataUnit SingMpLoadDataUnit[MAX_MP_NUM][4];
+	WORD wMpList[MAX_ZBMULTIMETER_NUM];
+	TMultMpLoadDataUnit MultMpLoadDataUnit[MAX_ZBMULTIMETER_NUM][4];
+}THDMpLoadData;
+
+TMpLoadData *pGetMpLoadData(void);
+void SaveMpLoadData(void);
 #ifdef __cplusplus
 #if __cplusplus
 }

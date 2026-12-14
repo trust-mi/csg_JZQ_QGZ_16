@@ -90,6 +90,7 @@ TTask *pTask = NULL;
 	pRouterApp->wMPNo_Ctrl = 0xFFFF;
 	pRouterApp->byCtrlCode = 0xFF;
 	pRouterApp->byCtrlStep = STEP_END;
+	SetCurvCJInterval();
 	OpenRouter();
 	return TRUE;
 }
@@ -337,8 +338,11 @@ DWORD dwDelayTime;
 			if (pRouterApp->bCycleCollect == TRUE)
 			{
 				pRouterApp->bCycleCollect = FALSE;
-				SetVIPDIFlag(BIT0);					//24点曲线
-				SetEventDIFlag();
+				if (!IsHaveLoadTask())
+				{
+					SetVIPDIFlag(BIT0);					//24点曲线
+					SetEventDIFlag();
+				}
 			}
 
 			if (pRouterApp->bCurCollect == TRUE)
@@ -603,6 +607,7 @@ static DWORD dwLastCurCollectTime = 0xFFFFFFF;
 		}
 	}
 
+	ComTaskExeDaemon();
 	BroadcastSetTimeDaemon();
 
 #if(FUNC_AUTOMATER)

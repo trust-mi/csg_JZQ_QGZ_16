@@ -380,51 +380,40 @@ TCSGFwdTaskCfg FwTaskCfg;
 	return TRUE;
 }
 //获取信息点和数据标识
-BOOL GetTaskDIPNByTaskID(DWORD dwTaskId,DWORD DIArray[],BYTE *pDICnt,WORD pnArray[],BYTE* pPnCnt)
+//获取普通任务信息点和数据标识
+BOOL GetTaskDIPNByTaskID(DWORD dwTaskId,DWORD DIArray[],BYTE *pDICnt,WORD pnArray[],BYTE *pPnCnt)
 {
 TCSGGTaskCfg GTaskCfg;
-WORD		 byJ,byIndex = 0;
-DWORD dwTmp;
-TMP	*pMP;
+WORD byJ;
+BYTE byDANum;
+BYTE byDINum;
 	
 	if(!sys_CSGGetGTaskCfg((BYTE)dwTaskId,&GTaskCfg))
 	{
 		return FALSE;
 	}
-	for (byJ = 0; (byJ < GTaskCfg.byDANum)&&(byJ<32);byJ++)
-	{//得到信息点
-		TCSG_DATA_UNIT_ID *	pDataUnitID = (TCSG_DATA_UNIT_ID*)&GTaskCfg.awDA[byJ];
-		pnArray[byJ]  = DA2Pn(pDataUnitID->byDA1,pDataUnitID->byDA2);					//转化成测量点号
-		if((pDataUnitID->byDA1 == 0xFF) && (pDataUnitID->byDA2==0xFF))
-		{//如果当前测量点为全部测量点，记录终端中所有测量点，并退出。
-			for(dwTmp=MP_STARTNO;dwTmp<MAX_MP_NUM;dwTmp++)
-			{
-				pMP = pGetMP((WORD)(dwTmp));
-				if((pMP == NULL) || (pMP->byValid == 0))
-					continue;
-				pnArray[byIndex++] = (WORD)dwTmp;
-			}
-			break;
-		}
-	}
-	*pPnCnt =	(byIndex == 0)?byJ:byIndex;
-	for (byJ = 0; (byJ < GTaskCfg.byDINum)&&(byJ<64);byJ++)//?64是参数组的最大
-	{
-		DIArray[byJ] = GTaskCfg.adwDI[byJ];
-	}
-	*pDICnt = (BYTE)byJ;
+	byDANum = (GTaskCfg.byDANum>ArraySize(GTaskCfg.awDA))?ArraySize(GTaskCfg.awDA):GTaskCfg.byDANum;
+	for(byJ=0;byJ<byDANum;byJ++)
+		pnArray[byJ] = GTaskCfg.awDA[byJ];
+	*pPnCnt = byDANum;
+
+	byDINum = (GTaskCfg.byDINum>ArraySize(GTaskCfg.adwDI))?ArraySize(GTaskCfg.adwDI):GTaskCfg.byDINum;
+	for (byJ=0;byJ<byDINum;byJ++)
+		DIArray[byJ] = GTaskCfg.adwDI[byJ];	
+	*pDICnt = byDINum;
+
 	return TRUE;
 }
 //设置任务参数
 void SetTaskInfo(DWORD dwDI,void *para)
 {
-TASK_PARA_TYPE tpType;
-TCSGGTaskCfg GTaskCfg;
-TCSGFwdTaskCfg FwTaskCfg;
-TTask_Para	*pTaskPara = (TTask_Para*)para;
-BYTE byJ;
-TTime tmpTime;
-BYTE *pByte;
+	TASK_PARA_TYPE tpType;
+	TCSGGTaskCfg GTaskCfg;
+	TCSGFwdTaskCfg FwTaskCfg;
+	TTask_Para	*pTaskPara = (TTask_Para*)para;
+	BYTE byJ;
+	TTime tmpTime;
+	BYTE *pByte;
 
 	CHECKPTR0(para);
 
@@ -460,6 +449,7 @@ BYTE *pByte;
 			GTaskCfg.adwDI[byJ] = MDW(pByte[byJ*4+4],pByte[byJ*4+3],pByte[byJ*4+2],pByte[byJ*4+1]);
 		}
 		sys_CSGCfgGTask((BYTE)dwDI,&GTaskCfg);
+		SetCurvCJInterval();
 		taskCSGWriteUpTime((BYTE)dwDI,0,GTaskCfg.dwUpBaseTime*60);
 		break;
 	case RELAYTASK:

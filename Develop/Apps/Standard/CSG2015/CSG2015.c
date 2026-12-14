@@ -733,7 +733,7 @@ BOOL			bZDSBFrameSuc = FALSE;	//主动上报组帧成功
 				CSG_DDESwitch(&tmpDTFiled.byDataDensity ,
 					(tType == COMMTASK)?(&taskPara.CommTaskPara.bySamplePeriod) : (&taskPara.RealyTaskPara.bySamplePeriod),									// 采样周期							
 					(tType == COMMTASK)?(&taskPara.CommTaskPara.bySamplePeriodUnit) : (&taskPara.RealyTaskPara.bySamplePeriodUnit),								// 采样
-					(tType == COMMTASK)?(taskPara.CommTaskPara.bySampleRatio) : (taskPara.RealyTaskPara.bySampleRatio),									// 抽取倍率
+					(BYTE)((tType == COMMTASK)?(taskPara.CommTaskPara.bySampleRatio) : (taskPara.RealyTaskPara.bySampleRatio)),									// 抽取倍率
 					TD21);		
 				CalcTTimesRetMins(&tmpDTFiled,CALICTIME);												// 校准当前时间	
 				if(csgTaskDataProcess(tmpUID,&shBaseUp,NULLP,(dwDI>>8)&0xff,&tmpDTFiled,p->pnArray))
@@ -744,8 +744,8 @@ BOOL			bZDSBFrameSuc = FALSE;	//主动上报组帧成功
 					{
 						CaliTimeByPara(
 							&dwLSendTime,
-							(tType == COMMTASK)?(taskPara.CommTaskPara.byUpPeriodUnit):(taskPara.RealyTaskPara.byUpPeriodUnit),
-						(tType == COMMTASK)?(taskPara.CommTaskPara.byUpPeriod): (taskPara.RealyTaskPara.byUpPeriod));
+							(BYTE)((tType == COMMTASK)?(taskPara.CommTaskPara.byUpPeriodUnit):(taskPara.RealyTaskPara.byUpPeriodUnit)),
+						(BYTE)((tType == COMMTASK)?(taskPara.CommTaskPara.byUpPeriod): (taskPara.RealyTaskPara.byUpPeriod)));
 					}
 					else
 					{//级联被抄口直接就写入当前时间
@@ -753,9 +753,12 @@ BOOL			bZDSBFrameSuc = FALSE;	//主动上报组帧成功
 					}
 //					Sec2Time(dwLSendTime,&QTime);
 					taskCSGWriteUpTime((BYTE)dwDI,(BYTE)((dwDI>>8) - COMMTASK),(Time2Sec(&UpTime)));		//写入当前时间
-					taskCSGGetCJTime((BYTE)dwDI,(BYTE)((dwDI>>8) - COMMTASK),&CjTime);//张东-东莞
-					CSG_DTToTimeYYMDHm((TCSG_DateTimeYYMDHM*)Data(&shBaseUp),&CjTime,TD21);//_QTime
-					MoveNext(&shBaseUp,ATE_DTIME,0);
+					if (!((tType == COMMTASK) && (0 == taskPara.CommTaskPara.byUpDataType)))
+					{
+						taskCSGGetCJTime((BYTE)dwDI,(BYTE)((dwDI>>8) - COMMTASK),&CjTime);//张东-东莞
+						CSG_DTToTimeYYMDHm((TCSG_DateTimeYYMDHM*)Data(&shBaseUp),&CjTime,TD21);//_QTime
+						MoveNext(&shBaseUp,ATE_DTIME,0);
+					}
 					AddTail( NULLP, &shBaseUp );
 				}
 				else
@@ -954,6 +957,7 @@ DWORD dwCurTime;
 	{//无发送报文
 		return TR_CAN_SEND;
 	}
+#if(MUSER != MAR_GUI_ZHOU)
 	if(!IsSlaveBCPort(pPort))
 	{//从终端由主终端控制
 		if((DWORD)(dwCurTime - p->dwLastUpTime)<20)
@@ -961,6 +965,7 @@ DWORD dwCurTime;
 			return TR_SENDING;
 		}
 	}
+#endif
 	if((BYTE)(pTxCtrlUp->byWIndex - pTxCtrlUp->byRIndex) >= CSG_BUF_NUM )
 	{
 		pTxCtrlUp->byRIndex = (BYTE)(pTxCtrlUp->byWIndex-CSG_BUF_NUM);
@@ -971,6 +976,7 @@ DWORD dwCurTime;
 			pTxCtrlUp->GBTx[pTxCtrlUp->byRIndex%CSG_BUF_NUM].wLen );
 		pTx->dwRptr = 0;
 		pTx->dwWptr = pTxCtrlUp->GBTx[pTxCtrlUp->byRIndex%CSG_BUF_NUM].wLen;
+		pUpInfo->bySEQ = ((TCSG_EXCEPT_TAIL *)pTx->pBuf)->dataHead.bySeq;
 	}
 	pUpInfo->shCurRIndex = pTxCtrlUp->byRIndex;
 	p->dwLastUpTime = dwCurTime;

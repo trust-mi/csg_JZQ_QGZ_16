@@ -36,6 +36,29 @@ extern void mpSaveSingDataEx(DWORD dwTimeNew,BYTE byPortNo);
 extern  void mpMeasureDifferJuger(void);
 #endif
 WORD SortMaxToMin( WORD wValue, BYTE bySize, WORD *pWArray);
+void InitMpLoadData(void);
+static TMpLoadData MpLoadData;
+
+static void mpLoadDataInit(void)
+{
+DWORD dwBlockLen;
+DWORD dwFileLen;
+char iszName[MAX_FILE_NAME];
+BOOL bRc;
+TFileInfo FI;
+
+	dwBlockLen = sizeof(THDMpLoadData);
+	dwFileLen = (DWORD)(dwBlockLen*LOAD_SAVE_DAYS*24);
+	DF_sprintf(iszName,DATA_PATH"/CURV/LOADDATAMP.AI");
+	bRc = TRUE;
+	if(FileGetInfo(iszName,&FI))
+	{
+		if (FI.FileLen == dwFileLen)
+			bRc = FALSE;
+	}
+	if (bRc)
+		CreateFixed(iszName,dwFileLen,FALSE);
+}
 
 static void _mpInitPMPHData2(void)
 {//公变计量点数据
@@ -252,6 +275,8 @@ WORD wI,wMPNo,wTmp;
 #if(MD_CSG2015 && (MT_MODULE == MT_DF6203_FK||MT_MODULE == MT_DF6204))
 	memset(pMPSData->CSGDDErr,0,sizeof(pMPSData->CSGDDErr));
 #endif
+	mpLoadDataInit();
+	InitMpLoadData();
 }
 
 static void _mpPubWriteCI2(WORD wNo,DWORD dwNo,DWORD dwCI)
@@ -3741,3 +3766,67 @@ BOOL mpReadMetDiffInfo(WORD wMPNo,DWORD *dwValue)
 	return TRUE;
 }
 
+
+TMpLoadData *pGetMpLoadData(void)
+{
+	return &MpLoadData;
+}
+
+void InitMpLoadData(void)
+{
+TMpLoadData *pMpLoadData = NULL;
+TFileRead FR;
+TGetFileLen FL;
+DWORD dwSize;
+BOOL bRc;
+
+	pMpLoadData = pGetMpLoadData();
+	if (pMpLoadData)
+	{
+		dwSize = sizeof(TMpLoadData);
+		FR.iszName = DATA_PATH"/NVRAM/LOADDATA.NVM";
+		FL.iszName = FR.iszName;
+		bRc = TRUE;
+		if (GetFileLen(&FL))
+		{
+			if (dwSize == FL.odwLen)
+			{
+				FR.idwOffset = 0;
+				FR.idwBufLen = dwSize;
+				FR.ipvBuf = pMpLoadData;
+				if (FileRead(&FR) == 0)
+				{
+					if ((pMpLoadData->dwImagicB==IMAGIC_START) && (pMpLoadData->dwImagicE==IMAGIC_END))
+						bRc = FALSE;
+				}
+			}
+			else
+				FileSetLen(FL.iszName,dwSize,FALSE);
+		}
+		else
+			FileSetLen(FL.iszName,dwSize,FALSE);
+
+		if (bRc)
+		{
+			memset(pMpLoadData,0,dwSize);
+			pMpLoadData->dwImagicB = IMAGIC_START;
+			pMpLoadData->dwImagicE = IMAGIC_END;
+		}
+	}
+}
+
+void SaveMpLoadData(void)
+{
+TMpLoadData *pMpLoadData = NULL;
+TFileWrite FW;
+DWORD dwSize;
+
+	pMpLoadData = pGetMpLoadData();
+	CHECKPTR0(pMpLoadData);
+	dwSize = sizeof(TMpLoadData);
+	FW.iszName = DATA_PATH"/NVRAM/LOADDATA.NVM";
+	FW.idwOffset = 0;
+	FW.idwBufLen = dwSize;
+	FW.ipvBuf = pMpLoadData;
+	FileWrite(&FW);
+}

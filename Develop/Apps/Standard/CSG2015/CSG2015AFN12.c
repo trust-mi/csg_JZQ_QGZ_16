@@ -16,7 +16,9 @@ extern const TDI2Size afn0CDI2Size[];
 extern const TDI2Size afnComDI2Size[] ;
 extern const TDI2Size afn0DDayDI2Size[];
 extern const TDI2Size afn0DMonDI2Size[];
+extern const TDI2Size afn0DCurvDI2Size[];
 extern BOOL taskCSGReadFwd(TTime *pTime,BYTE byTaskNo,BYTE *pBuf,BYTE *pbyLen);
+extern BOOL GetTaskData(WORD wPn,DWORD dwDI,TTime *pTime,TCSG_DATA_SHELL_BASE *pShBaseUp);
 
 void DealAfn12(TCSG_FULL_FRAME_AFN_BASE	*pAfnBaseDwn)
 {
@@ -107,9 +109,12 @@ BOOL csgTaskDataProcess(TCSG_DATA_UNIT_ID tmpDUId,TCSG_DATA_SHELL_BASE * pShBase
 TTask_Para		 taskPara;
 TDI2Size		 *pFirstTD2Size;												//用于判断的DI
 WORD			 wDIInc;
-DWORD			 DIArray[64];										//DI数组,中继信息临时缓冲区
+DWORD			 DIArray[100];										//DI数组,中继信息临时缓冲区
+WORD			 daArray[100];										//任务原始DA数组
 DWORD			 dwNeedSize = 0;
-BYTE			 byDISetsCnt,byPn,byMPCnt,byDICnt;				//错误标识,DI个数统计
+BYTE			 byDISetsCnt,byDACnt,byDICnt;					//错误标识,DI个数统计
+WORD			 wPn,wMPCnt,wMPNo;
+BYTE			 byDA1,byDA2,byBit;
 BYTE			 byTmpDensity;
 TCSG_E3020001up	 *pUp;
 TCSG_LoopInfo	 loopInfo;
@@ -122,7 +127,7 @@ DWORD			 dwSMins,dwEMins;
 		CSG_DDESwitch(&byTmpDensity,
 			(curTaskParaType == COMMTASK)?(&taskPara.CommTaskPara.bySamplePeriod) : (&taskPara.RealyTaskPara.bySamplePeriod),									// 采样周期							
 			(curTaskParaType == COMMTASK)?(&taskPara.CommTaskPara.bySamplePeriodUnit) : (&taskPara.RealyTaskPara.bySamplePeriodUnit),								// 采样
-					(curTaskParaType == COMMTASK)?(taskPara.CommTaskPara.bySampleRatio) : (taskPara.RealyTaskPara.bySampleRatio),	
+					(BYTE)((curTaskParaType == COMMTASK)?(taskPara.CommTaskPara.bySampleRatio) : (taskPara.RealyTaskPara.bySampleRatio)),	
 					  TD21);
 		if (pDTFiled->byDataDensity <byTmpDensity)
 		{//数据密度小于采样周期
@@ -176,7 +181,41 @@ DWORD			 dwSMins,dwEMins;
 		else
 		{//普通任务
 
-			if(!GetTaskDIPNByTaskID(tmpDUId.dwDI,DIArray,&byDICnt,pnArray,&byMPCnt))
+			if(!GetTaskDIPNByTaskID(tmpDUId.dwDI,DIArray,&byDICnt,daArray,&byDACnt))
+			{
+				return FALSE;
+			}
+			wMPCnt = 0;
+			for (byI = 0; byI < byDACnt; byI++)
+			{
+				if (daArray[byI] == 0xFFFF)
+				{
+					for (wMPNo = (WORD)(MP_STARTNO + 1); (wMPNo < MP_STARTNO + MAX_MP_NUM) && (wMPCnt < MAX_MP_NUM); wMPNo++)
+					{
+						if (mp_IsValid(wMPNo))
+							pnArray[wMPCnt++] = wMPNo;
+					}
+				}
+				else
+				{
+					byDA1 = LOBYTE(daArray[byI]);
+					byDA2 = HIBYTE(daArray[byI]);
+					if ((byDA1 == 0x00) || (byDA2 == 0x00))
+					{
+						if (wMPCnt < MAX_MP_NUM)
+							pnArray[wMPCnt++] = 0;
+					}
+					else
+					{
+						for (byBit = 0; byBit < 8; byBit++)
+						{
+							if ((byDA1 & (BYTE)(1 << byBit)) && (wMPCnt < MAX_MP_NUM))
+								pnArray[wMPCnt++] = (WORD)((byDA2 - 1) * 8 + byBit + 1);
+						}
+					}
+				}
+			}
+			if (wMPCnt == 0)
 			{
 				return FALSE;
 			}
@@ -188,55 +227,165 @@ DWORD			 dwSMins,dwEMins;
 				GetAfn0DDISize( pShBaseUp, DIArray[0]));
 			MoveNext(pShBaseUp,ATE_UNIT_ID,0);
 			if(0 == taskPara.CommTaskPara.byUpDataType)
-			{	
-				SetSelfDesDataHead(pShBaseUp,(WORD)(byMPCnt*byDICnt));
+			{//自描述格式（与SCM601一致：00 byDI byPn + [DA DI Data YYMMDDHHMM] + 任务时间YYYYMMDDHHMM）
+				DWORD dwTimeGap = 0;
+				DWORD dwTmpTime;
+				DWORD dwMpLen = 0;
+				BYTE byUnit = taskPara.CommTaskPara.bySamplePeriodUnit;
+				BYTE byPeriod = taskPara.CommTaskPara.bySamplePeriod;
+				BYTE byRatio = taskPara.CommTaskPara.bySampleRatio;
+				BYTE *pSelfHead;
+				BYTE *pPosTime;
+				TCSG_DATA_UNIT_ID *pDataUnit;
+				WORD wDA;
+
+				CSG_DTToTimeYYMDHm(&pDTFiled->StartTime,&tDwnS,TD12);
+				dwSMins = Time2Min(&tDwnS);
+				CSG_DTToTimeYYMDHm(&pDTFiled->Deadline,&tDwnE,TD12);
+				dwEMins = Time2Min(&tDwnE);
+				if (dwSMins >= dwEMins)
+					return FALSE;
+
+				switch(byUnit)
+				{
+				case 0: dwTimeGap = 1;    break;
+				case 1: dwTimeGap = 60;   break;
+				case 2: dwTimeGap = 1440; break;
+				case 3: dwTimeGap = 43200;break;
+				default: dwTimeGap = 0;   break;
+				}
+				if (byUnit <= 2)
+				{
+					dwTimeGap *= (byPeriod ? byPeriod : 1);
+					dwTimeGap *= (byRatio ? byRatio : 1);
+#if(MUSER == MAR_GUI_ZHOU)
+					if (dwTimeGap == 60)
+						dwTimeGap = 15;
+#endif
+				}
+				if (dwTimeGap == 0)
+					return FALSE;
+
+				dwMpLen = dwNeedSize + byDICnt*(sizeof(TCSG_DATA_UNIT_ID) + 5) + sizeof(TCSG_DateTimeYYMDHM) + 3;
+				while (dwSMins < dwEMins)
+				{
+					dwTmpTime = dwSMins;
+					if (byUnit <= 2)
+					{
+						dwTmpTime /= dwTimeGap;
+						dwTmpTime *= dwTimeGap;
+						if (dwSMins % dwTimeGap)
+							dwTmpTime += dwTimeGap;
+					}
+					Min2Time(dwTmpTime,&tQuery);
+
+					if (!CSGBufIsEnough(pShBaseUp,dwMpLen))
+					{
+						StartNewFrame(pAfnBaseDwn,pShBaseUp);
+						AddUnitID(pAfnBaseDwn,pShBaseUp,tmpDUId.dwDI,DA2Pn(tmpDUId.byDA1,tmpDUId.byDA2),0);
+						MoveNext(pShBaseUp,ATE_UNIT_ID,0);
+					}
+
+					pSelfHead = (BYTE *)Data(pShBaseUp);
+					pSelfHead[0] = 0x00;
+					pSelfHead[1] = 0x00;
+					pSelfHead[2] = 0x00;
+					pShBaseUp->_pCursor = (void*)((DWORD)pShBaseUp->_pCursor + 3);
+
+					for (wPn = 0; wPn < wMPCnt; wPn++)
+					{
+						if (!CSGBufIsEnough(pShBaseUp,dwMpLen))
+						{
+							CSG_DTToTimeYYMDHm((TCSG_DateTimeYYMDHM*)Data(pShBaseUp),&tQuery,TD21);
+							MoveNext(pShBaseUp,ATE_DTIME,0);
+							StartNewFrame(pAfnBaseDwn,pShBaseUp);
+							AddUnitID(pAfnBaseDwn,pShBaseUp,tmpDUId.dwDI,DA2Pn(tmpDUId.byDA1,tmpDUId.byDA2),0);
+							MoveNext(pShBaseUp,ATE_UNIT_ID,0);
+							pSelfHead = (BYTE *)Data(pShBaseUp);
+							pSelfHead[0] = 0x00;
+							pSelfHead[1] = 0x00;
+							pSelfHead[2] = 0x00;
+							pShBaseUp->_pCursor = (void*)((DWORD)pShBaseUp->_pCursor + 3);
+						}
+
+						for (byI = 0; byI < byDICnt; byI++)
+						{
+							pDataUnit = (TCSG_DATA_UNIT_ID *)Data(pShBaseUp);
+							wDA = Pn2DA(pnArray[wPn]);
+							pDataUnit->byDA1 = LOBYTE(wDA);
+							pDataUnit->byDA2 = HIBYTE(wDA);
+							pDataUnit->dwDI = DIArray[byI];
+							MoveNext(pShBaseUp,ATE_UNIT_ID,0);
+
+							if (HaveRate(DIArray[byI]))
+							{
+								*(BYTE*)Data(pShBaseUp) = 0x04;
+								MoveNext(pShBaseUp,ATE_RATECNT,0);
+							}
+
+							GetTaskData(pnArray[wPn],DIArray[byI],&tQuery,pShBaseUp);
+
+							pPosTime = (BYTE *)Data(pShBaseUp);
+							pPosTime[0] = Bin2Bcd((BYTE)(tQuery.wYear - 2000));
+							pPosTime[1] = Bin2Bcd(tQuery.Mon);
+							pPosTime[2] = Bin2Bcd(tQuery.Day);
+							pPosTime[3] = Bin2Bcd(tQuery.Hour);
+							pPosTime[4] = Bin2Bcd(tQuery.Min);
+							MoveNext(pShBaseUp,ATE_DTYMDHM,0);
+						}
+						pSelfHead[1] = byDICnt;
+						pSelfHead[2]++;
+					}
+
+					CSG_DTToTimeYYMDHm((TCSG_DateTimeYYMDHM*)Data(pShBaseUp),&tQuery,TD21);
+					MoveNext(pShBaseUp,ATE_DTIME,0);
+					dwSMins += dwTimeGap;
+#if(MUSER == MAR_GUI_ZHOU)
+					if (dwSMins < dwEMins)
+					{
+						StartNewFrame(pAfnBaseDwn,pShBaseUp);
+						AddUnitID(pAfnBaseDwn,pShBaseUp,tmpDUId.dwDI,DA2Pn(tmpDUId.byDA1,tmpDUId.byDA2),0);
+						MoveNext(pShBaseUp,ATE_UNIT_ID,0);
+					}
+#endif
+				}
 			}
 			else
-			{	
-				SetTaskDataHead(pShBaseUp);
-			}
-			for (byPn = 0; byPn < byMPCnt; byPn++)
 			{
-				if (1 == taskPara.CommTaskPara.byUpDataType)
+				SetTaskDataHead(pShBaseUp);
+				for (wPn = 0; wPn < wMPCnt; wPn++)
 				{
-					SetDataUnitID((TCSG_DATA_UNIT_ID*)(Data(pShBaseUp)),UNLIGAL_DI,pnArray[byPn]);		//实际只设置了测量点
+					SetDataUnitID((TCSG_DATA_UNIT_ID*)(Data(pShBaseUp)),UNLIGAL_DI,pnArray[wPn]);		//实际只设置了测量点
 					MoveNext(pShBaseUp,ATE_DA,0);
-				}
-				for (byI = 0; byI < byDICnt;byI++)
-				{
-					if ((GetRealDIandCnt(afn0CDI2Size, DIArray[byI],&pFirstTD2Size,&byDISetsCnt,&wDIInc )||
-						GetRealDIandCnt(afnComDI2Size, DIArray[byI],&pFirstTD2Size,&byDISetsCnt ,&wDIInc)||
-						(GetRealDIandCnt(afn0DDayDI2Size, DIArray[byI],&pFirstTD2Size,&byDISetsCnt,&wDIInc )||
-						GetRealDIandCnt(afn0DMonDI2Size, DIArray[byI],&pFirstTD2Size,&byDISetsCnt ,&wDIInc))))
-					{//将数据在所有0C附录里都查询一遍
-						loopInfo.at = AT_AFN_12;
-						loopInfo.wCurFrameSelfCnt = byPn*byDICnt;
-						loopInfo.wNextFrameSelfCnt = (byMPCnt - byPn)*byDICnt;
-						loopInfo.dwNeedArrySize = dwNeedSize;
-						loopInfo.pDTFiled = pDTFiled;
-						loopInfo.wMPCnt = 1;
-						loopInfo.pFirstDI2Size = pFirstTD2Size;
-						loopInfo.tmpDI = DIArray[byI];
-						loopInfo.pnArray = &pnArray[byPn];
-						loopInfo.byDISetsCnt = byDISetsCnt;
-						loopInfo.dwTaskNo = tmpDUId.dwDI;
-
-						if (0 == taskPara.CommTaskPara.byUpDataType)
-						{//自描述
-							loopInfo.combinType = PNDI;
+					for (byI = 0; byI < byDICnt;byI++)
+					{
+						if ((GetRealDIandCnt(afn0CDI2Size, DIArray[byI],&pFirstTD2Size,&byDISetsCnt,&wDIInc )||
+							GetRealDIandCnt(afnComDI2Size, DIArray[byI],&pFirstTD2Size,&byDISetsCnt ,&wDIInc)||
+							(GetRealDIandCnt(afn0DDayDI2Size, DIArray[byI],&pFirstTD2Size,&byDISetsCnt,&wDIInc )||
+							GetRealDIandCnt(afn0DMonDI2Size, DIArray[byI],&pFirstTD2Size,&byDISetsCnt ,&wDIInc)||
+							GetRealDIandCnt(afn0DCurvDI2Size, DIArray[byI],&pFirstTD2Size,&byDISetsCnt ,&wDIInc))))
+						{//将数据在所有0C附录里都查询一遍
+							loopInfo.at = AT_AFN_12;
+							loopInfo.wCurFrameSelfCnt = wPn*byDICnt;
+							loopInfo.wNextFrameSelfCnt = (wMPCnt - wPn)*byDICnt;
+							loopInfo.dwNeedArrySize = dwNeedSize;
+							loopInfo.pDTFiled = pDTFiled;
+							loopInfo.wMPCnt = 1;
+							loopInfo.pFirstDI2Size = pFirstTD2Size;
+							loopInfo.tmpDI = DIArray[byI];
+							loopInfo.pnArray = &pnArray[wPn];
+							loopInfo.byDISetsCnt = byDISetsCnt;
+							loopInfo.dwTaskNo = tmpDUId.dwDI;
+							loopInfo.combinType = PNONLY;
+							if(!LoopGetDataByTime(pAfnBaseDwn,pShBaseUp,&loopInfo))
+							{
+								continue;
+							}
 						}
 						else
-						{//任务格式数据
-							loopInfo.combinType = PNONLY;
-						}
-						if(	!LoopGetDataByTime(pAfnBaseDwn,pShBaseUp,&loopInfo))
 						{
-							continue;
+							return FALSE;
 						}
-					}
-					else
-					{
-						return FALSE;
 					}
 				}
 			}

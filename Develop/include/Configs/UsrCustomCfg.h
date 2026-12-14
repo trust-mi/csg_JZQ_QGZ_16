@@ -245,6 +245,10 @@
 //曲线数据存贮点数 zhj 2014.8.14
 #define CURV_POINT_NUM		(FLASH_SAVE_DAYS*96)	
 
+#ifndef	LOAD_SAVE_DAYS
+#define LOAD_SAVE_DAYS		5		//0x0610xxxx相关数据存5天
+#endif
+
 #ifndef UPDATE_DATA_REVERSE    
 #define UPDATE_DATA_REVERSE  YES    //默认升级数据倒序处理（AFN:0F 文件传输)
 #endif

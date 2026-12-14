@@ -1171,6 +1171,8 @@ void mpSaveData(DWORD dwTimeNew)
 #endif
 	//保存单相用户数据
 	_mpSaveSingData2(dwTimeNew);	
+	//保存负荷记录数据0610xxxx
+	mpSaveLoadData(dwTimeNew);
 }
 
 static BOOL _mpReadPubHData(WORD wMPNo,BYTE byType,TTime *pTime,DWORD dwNo,DWORD *pdwData)
@@ -2617,4 +2619,380 @@ WORD wNo;
 		SM_V(MPV_HIS);
 	}	
 	return bRc;
+}
+void mpSaveLoadData(DWORD dwTimeNew)
+{
+TMPSData *p = gMPSData;
+TSysCfg *pSysCfg = &gSysCfg;
+TMpLoadData *pMpLoadData = NULL;
+THDMpLoadData *pHData = NULL;
+TFileWrite FW;
+DWORD dwHour;
+DWORD dwBlockLen;
+DWORD dwOffset;
+WORD wI;
+char iszName[MAX_FILE_NAME];
+
+	pMpLoadData = pGetMpLoadData();
+	CHECKPTR0(pMpLoadData);
+	dwHour = dwTimeNew/60*60;
+	if (dwHour < 60)
+		return;
+
+	SM_P(MPV_HIS);
+#if(MUSER == MAR_GUI_ZHOU)
+	if (p->dwMpLoadDataSTM != 0 && p->dwMpLoadDataSTM <= dwHour-60)
+	{
+		if (p->dwMpLoadDataSTM == dwHour-60)
+		{
+			SM_V(MPV_HIS);
+			return;
+		}
+		pHData = (THDMpLoadData *)malloc(sizeof(THDMpLoadData));
+		if (!pHData)
+		{
+			SM_V(MPV_HIS);
+			return;
+		}
+		for (wI=0;wI<MAX_MP_NUM;wI++)
+			memcpy(pHData->SingMpLoadDataUnit[wI],pMpLoadData->SingMpLoadData[wI].SingMpLoadDataUnit,sizeof(TSingMpLoadDataUnit)*4);
+		for (wI=0;wI<MAX_ZBMULTIMETER_NUM;wI++)
+		{
+			pHData->wMpList[wI] = pSysCfg->awVipDev[wI];
+			memcpy(pHData->MultMpLoadDataUnit[wI],pMpLoadData->MultMpLoadData[wI].MultMpLoadDataUnit,sizeof(TMultMpLoadDataUnit)*4);
+		}
+		pHData->dwFrzTime = p->dwMpLoadDataSTM;
+		DF_sprintf(iszName,DATA_PATH"/CURV/LOADDATAMP.AI");
+		dwBlockLen = sizeof(THDMpLoadData);
+		dwOffset = (DWORD)(((pHData->dwFrzTime/60)%(LOAD_SAVE_DAYS*24UL))*dwBlockLen);
+		FW.iszName = iszName;
+		FW.ipvBuf = pHData;
+		FW.idwBufLen = dwBlockLen;
+		FW.idwOffset = dwOffset;
+		if (FileWrite(&FW) != 0)
+		{
+			free(pHData);
+			SM_V(MPV_HIS);
+			return;
+		}
+		free(pHData);
+		pHisBuf->wMPNo = 0xFFFF;
+		pHisBuf->dwFrzTime = 0;
+	}
+	for (wI=0;wI<MAX_MP_NUM;wI++)
+		memset(pMpLoadData->SingMpLoadData[wI].SingMpLoadDataUnit,0,sizeof(TSingMpLoadDataUnit)*4);
+	for (wI=0;wI<MAX_ZBMULTIMETER_NUM;wI++)
+		memset(pMpLoadData->MultMpLoadData[wI].MultMpLoadDataUnit,0,sizeof(TMultMpLoadDataUnit)*4);
+	p->dwMpLoadDataSTM = dwHour-60;
+#else
+	if (p->dwMpLoadDataSTM == 0)
+	{
+		p->dwMpLoadDataSTM = dwHour;
+		SM_V(MPV_HIS);
+		return;
+	}
+	if (p->dwMpLoadDataSTM > dwHour)
+	{
+		p->dwMpLoadDataSTM = dwHour;
+		SM_V(MPV_HIS);
+		return;
+	}
+	if ((DWORD)(dwHour - p->dwMpLoadDataSTM) < 60)
+	{
+		SM_V(MPV_HIS);
+		return;
+	}
+	pHData = (THDMpLoadData *)malloc(sizeof(THDMpLoadData));
+	if (!pHData)
+	{
+		SM_V(MPV_HIS);
+		return;
+	}
+	for (wI=0;wI<MAX_MP_NUM;wI++)
+		memcpy(pHData->SingMpLoadDataUnit[wI],pMpLoadData->SingMpLoadData[wI].SingMpLoadDataUnit,sizeof(TSingMpLoadDataUnit)*4);
+	for (wI=0;wI<MAX_ZBMULTIMETER_NUM;wI++)
+	{
+		pHData->wMpList[wI] = pSysCfg->awVipDev[wI];
+		memcpy(pHData->MultMpLoadDataUnit[wI],pMpLoadData->MultMpLoadData[wI].MultMpLoadDataUnit,sizeof(TMultMpLoadDataUnit)*4);
+	}
+	pHData->dwFrzTime = (DWORD)(dwHour-60);
+	DF_sprintf(iszName,DATA_PATH"/CURV/LOADDATAMP.AI");
+	dwBlockLen = sizeof(THDMpLoadData);
+	dwOffset = (DWORD)(((pHData->dwFrzTime/60)%(LOAD_SAVE_DAYS*24UL))*dwBlockLen);
+	FW.iszName = iszName;
+	FW.ipvBuf = pHData;
+	FW.idwBufLen = dwBlockLen;
+	FW.idwOffset = dwOffset;
+	if (FileWrite(&FW) != 0)
+	{
+		free(pHData);
+		SM_V(MPV_HIS);
+		return;
+	}
+	free(pHData);
+	pHisBuf->wMPNo = 0xFFFF;
+	pHisBuf->dwFrzTime = 0;
+	p->dwMpLoadDataSTM = dwHour;
+	for (wI=0;wI<MAX_MP_NUM;wI++)
+		memset(pMpLoadData->SingMpLoadData[wI].SingMpLoadDataUnit,0,sizeof(TSingMpLoadDataUnit)*4);
+	for (wI=0;wI<MAX_ZBMULTIMETER_NUM;wI++)
+		memset(pMpLoadData->MultMpLoadData[wI].MultMpLoadDataUnit,0,sizeof(TMultMpLoadDataUnit)*4);
+#endif
+	SM_V(MPV_HIS);
+}
+
+static BOOL mpReadLoadDataUnlocked(WORD wMPNo,BYTE byType,TTime *pTime,DWORD dwNo,DWORD *pdwData)
+{
+TSingMpLoadDataUnit *pSingMpLoadDataUnit = NULL;
+TMultMpLoadDataUnit *pMultMpLoadDataUnit = NULL;
+TMpLoadData *pMpLoadData = NULL;
+TSingMpLoadData *pSingMpLoadData = NULL;
+TMultMpLoadData *pMultMpLoadData = NULL;
+char szFileName[MAX_FILE_NAME];
+TFileRead FR;
+WORD wNo;
+WORD wI;
+WORD wFrz;
+DWORD dwTime,dwSaveTime,dwRc,dwCacheTime;
+BOOL bFile;
+BOOL bRc;
+BOOL bVip;
+BYTE byNo;
+
+	dwTime = Time2Min(pTime);
+	wFrz = (WORD)(dwTime%60);
+	wFrz /= 15;
+	dwTime /= 60;
+	dwTime *= 60;
+	dwCacheTime = gMPSData->dwMpLoadDataSTM;
+	dwSaveTime = dwTime;
+	if (dwSaveTime > dwCacheTime)
+		return FALSE;
+	else if (dwSaveTime == dwCacheTime)
+	{
+		pMpLoadData = pGetMpLoadData();
+		CHECKPTR(pMpLoadData,FALSE);
+		if (IsVipMP(wMPNo))
+		{
+			wNo = MP2VipDev(wMPNo);
+			if (wNo >= MAX_ZBMULTIMETER_NUM)
+				return FALSE;
+			pMultMpLoadData = pMpLoadData->MultMpLoadData;
+			pMultMpLoadDataUnit = &pMultMpLoadData[wNo].MultMpLoadDataUnit[wFrz];
+			if (byType == 0x01)
+			{
+				if (dwNo < 20)
+				{
+					*pdwData = pMultMpLoadDataUnit->YC[dwNo];
+					dwRc = pMultMpLoadDataUnit->dwYCFlag;
+					return (dwRc&(1<<dwNo))?TRUE:FALSE;
+				}
+			}
+			else if (byType == 0x02)
+			{
+				byNo = (BYTE)(dwNo/5);
+				if (byNo < 8)
+				{
+					*pdwData = pMultMpLoadDataUnit->CI[byNo];
+					dwRc = pMultMpLoadDataUnit->dwCIFlag;
+					return (dwRc & (1<<byNo))?TRUE:FALSE;
+				}
+			}
+		}
+		else
+		{
+			if ((wMPNo < MP_STARTNO) || (wMPNo >= MP_STARTNO + MAX_MP_NUM))
+				return FALSE;
+			pSingMpLoadData = pMpLoadData->SingMpLoadData;
+			pSingMpLoadDataUnit = &pSingMpLoadData[wMPNo-MP_STARTNO].SingMpLoadDataUnit[wFrz];
+			if (byType == 0x01)
+			{
+				if (dwNo == 0)
+					byNo = 0;
+				else if (dwNo == 3)
+					byNo = 1;
+				else if (dwNo == 6)
+					byNo = 2;
+				else if (dwNo == 14)
+					byNo = 3;
+				else if (dwNo == 18)
+					byNo = 4;
+				else
+					byNo = 0xFF;
+
+				if (byNo < 5)
+				{
+					*pdwData = pSingMpLoadDataUnit->YC[byNo];
+					dwRc = (DWORD)pSingMpLoadDataUnit->byYCFlag;
+					return (dwRc&(1<<byNo))?TRUE:FALSE;
+				}
+			}
+			else if (byType == 0x02)
+			{
+				byNo = (BYTE)(dwNo/5);
+				if (byNo < 2)
+				{
+					*pdwData = pSingMpLoadDataUnit->CI[byNo];
+					dwRc = (DWORD)pSingMpLoadDataUnit->byCIFlag;
+					return (dwRc&(1<<byNo))?TRUE:FALSE;
+				}
+			}
+		}
+		return FALSE;
+	}
+	else
+	{
+		bFile = TRUE;
+		if ((pHisBuf->wMPNo==wMPNo) && (pHisBuf->dwFrzTime==dwTime))
+			bFile = FALSE;
+
+		bRc = TRUE;
+		if (bFile)
+		{
+			bRc = FALSE;
+			FR.idwOffset = (DWORD)(((dwTime/60)%(LOAD_SAVE_DAYS*24UL))*sizeof(THDMpLoadData));
+			FR.idwBufLen = sizeof(DWORD);
+			DF_sprintf(szFileName,DATA_PATH"/CURV/LOADDATAMP.AI");
+			FR.iszName = szFileName;
+			FR.ipvBuf = &pHisBuf->dwFrzTime;
+			if (FileRead(&FR) == 0)
+			{
+				if (pHisBuf->dwFrzTime == dwTime)
+				{
+					FR.idwOffset += sizeof(DWORD);
+					if (IsVipMP(wMPNo))
+					{
+						FR.idwOffset += (DWORD)(MAX_MP_NUM*sizeof(TSingMpLoadDataUnit)*4);
+						FR.idwBufLen = (DWORD)(sizeof(WORD)*MAX_ZBMULTIMETER_NUM);
+						FR.ipvBuf = pHisBuf->wMpList;
+						if (FileRead(&FR) == 0)
+						{
+							bVip = FALSE;
+							for (wI=0;wI<MAX_ZBMULTIMETER_NUM;wI++)
+							{
+								if (pHisBuf->wMpList[wI] == wMPNo)
+								{
+									bVip = TRUE;
+									break;
+								}
+							}
+							if (bVip)
+							{
+								FR.idwOffset += (DWORD)(sizeof(WORD)*MAX_ZBMULTIMETER_NUM);
+								wNo = wI;
+								FR.idwOffset += (DWORD)(wNo*sizeof(TMultMpLoadDataUnit)*4);
+								FR.idwBufLen = (DWORD)(sizeof(TMultMpLoadDataUnit)*4);
+								FR.ipvBuf = pHisBuf->Buf;
+								if (FileRead(&FR) == 0)
+								{
+									pHisBuf->wMPNo = wMPNo;
+									bRc = TRUE;
+								}
+							}
+						}
+					}
+					else
+					{
+						if ((wMPNo >= MP_STARTNO) && (wMPNo < MP_STARTNO + MAX_MP_NUM))
+						{
+							FR.idwOffset += (DWORD)((wMPNo-MP_STARTNO)*sizeof(TSingMpLoadDataUnit)*4);
+							FR.idwBufLen = (DWORD)(sizeof(TSingMpLoadDataUnit)*4);
+							FR.ipvBuf = pHisBuf->Buf;
+							if (FileRead(&FR) == 0)
+							{
+								pHisBuf->wMPNo = wMPNo;
+								bRc = TRUE;
+							}
+						}
+					}
+				}
+			}
+		}
+
+		if (bRc)
+		{
+			if (IsVipMP(wMPNo))
+			{
+				pMultMpLoadDataUnit = (TMultMpLoadDataUnit *)pHisBuf->Buf;
+				pMultMpLoadDataUnit += wFrz;
+				if (byType == 0x01)
+				{
+					if (dwNo < 20)
+					{
+						*pdwData = pMultMpLoadDataUnit->YC[dwNo];
+						dwRc = pMultMpLoadDataUnit->dwYCFlag;
+						return (dwRc&(1<<dwNo))?TRUE:FALSE;
+					}
+				}
+				else if (byType == 0x02)
+				{
+					byNo = (BYTE)(dwNo/5);
+					if (byNo < 8)
+					{
+						*pdwData = pMultMpLoadDataUnit->CI[byNo];
+						dwRc = pMultMpLoadDataUnit->dwCIFlag;
+						return (dwRc&(1<<byNo))?TRUE:FALSE;
+					}
+				}
+			}
+			else
+			{
+				pSingMpLoadDataUnit = (TSingMpLoadDataUnit *)pHisBuf->Buf;
+				pSingMpLoadDataUnit += wFrz;
+				if (byType == 0x01)
+				{
+					if (dwNo == 0)
+						byNo = 0;
+					else if (dwNo == 3)
+						byNo = 1;
+					else if (dwNo == 6)
+						byNo = 2;
+					else if (dwNo == 14)
+						byNo = 3;
+					else if (dwNo == 18)
+						byNo = 4;
+					else
+						byNo = 0xFF;
+
+					if (byNo < 5)
+					{
+						*pdwData = pSingMpLoadDataUnit->YC[byNo];
+						dwRc = (DWORD)pSingMpLoadDataUnit->byYCFlag;
+						return (dwRc&(1<<byNo))?TRUE:FALSE;
+					}
+				}
+				else if (byType == 0x02)
+				{
+					byNo = (BYTE)(dwNo/5);
+					if (byNo < 2)
+					{
+						*pdwData = pSingMpLoadDataUnit->CI[byNo];
+						dwRc = (DWORD)pSingMpLoadDataUnit->byCIFlag;
+						return (dwRc&(1<<byNo))?TRUE:FALSE;
+					}
+				}
+			}
+		}
+		return FALSE;
+	}
+}
+
+BOOL mpReadLoadData(WORD wMPNo,BYTE byType,TTime *pTime,DWORD dwNo,DWORD *pdwData)
+{
+BOOL bRc;
+
+	SM_P(MPV_HIS);
+	bRc = mpReadLoadDataUnlocked(wMPNo,byType,pTime,dwNo,pdwData);
+	SM_V(MPV_HIS);
+	return bRc;
+}
+
+BOOL mpReadCurvData(WORD wMPNo,BYTE byType,TTime *pTime,DWORD dwNo,DWORD *pdwData)
+{
+TMP *pMP=pGetMP(wMPNo);
+
+	CHECKPTR(pMP,FALSE);
+	if(pMP->Cfg.Met.byPortNo == PORT_ZB)
+		return mpReadLoadData(wMPNo,byType,pTime,dwNo,pdwData);
+	return FALSE;
 }

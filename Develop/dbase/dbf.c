@@ -781,6 +781,7 @@ void SaveSysNvRam(void)
 #if(MD_CSG2015)
 	CSGSaveTaskInfo();
 #endif
+	SaveMpLoadData();
 }
 
 /**************************************************************
@@ -1469,4 +1470,24 @@ TMP *pMP;
 		}
 	}
 	return 0xFFFF;
+}
+void GetMpLoadInfo(WORD wMPNo,BYTE byType,WORD *pData)
+{
+TMP *pMp = NULL;
+BYTE byI;
+
+	CHECKPTR0(pData);
+	pMp = pGetMP(wMPNo);
+	if (pMp)
+	{
+		if (byType == 0)
+			*pData = pMp->Cfg.Met.tMeterWork.LoadInfo.wLoadMode;
+		else if (byType == 1)
+		{
+			for (byI=0;byI<6;byI++)
+				pData[byI] = pMp->Cfg.Met.tMeterWork.LoadInfo.wLoadGap[byI];
+		}
+		else if (byType == 2)
+			*pData = pMp->Cfg.Met.tMeterWork.LoadInfo.wLoadFlag;
+	}
 }

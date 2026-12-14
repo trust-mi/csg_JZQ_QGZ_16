@@ -128,6 +128,10 @@ BYTE *pBuf;
 BYTE byLen;
 BYTE byCS;
 DWORD dwDI;
+DWORD dwTime;
+DWORD dwCycle;
+TTime Time;
+TSysCfg *pSysCfg = &gSysCfg;
 BOOL bRc;
 
 	pRouterApp = GetRouterApp_CSG();
@@ -159,9 +163,10 @@ BOOL bRc;
 				pMp->Cfg.Met.tMeterWork.byTaskFlag |= BIT3;
 			else
 			{
-				pMp->Cfg.Met.tMeterWork.byTaskFlag |= BIT2;				
-				SetDataDIFlag(BIT1,pMp->Cfg.Met.byUserType);
-			}			
+				pMp->Cfg.Met.tMeterWork.byTaskFlag |= BIT2;
+				if (!IsHaveLoadTask())
+					SetDataDIFlag(BIT1,pMp->Cfg.Met.byUserType);
+			}
 		}
 	}
 	else
@@ -179,11 +184,43 @@ BOOL bRc;
 		else
 		{
 			pFrame->byCtrl = 0x11;
-			pFrame->byDLen = 0x04;
-			pBuf[byLen++] = (BYTE)(LLBYTE(dwDI) + 0x33);
-			pBuf[byLen++] = (BYTE)(LHBYTE(dwDI) + 0x33);
-			pBuf[byLen++] = (BYTE)(HLBYTE(dwDI) + 0x33);
-			pBuf[byLen++] = (BYTE)(HHBYTE(dwDI) + 0x33);
+			if (HIWORD(dwDI) == 0x0610)
+			{
+				pFrame->byDLen = 0x0A;
+				pBuf[byLen++] = (BYTE)(LLBYTE(dwDI) + 0x33);
+				pBuf[byLen++] = (BYTE)(LHBYTE(dwDI) + 0x33);
+				pBuf[byLen++] = (BYTE)(HLBYTE(dwDI) + 0x33);
+				pBuf[byLen++] = (BYTE)(HHBYTE(dwDI) + 0x33);
+#if(MUSER == MAR_GUI_ZHOU)
+				pBuf[byLen++] = (BYTE)(0x04+0x33);
+#else
+				pBuf[byLen++] = (BYTE)(0x01+0x33);
+#endif
+				dwCycle = ((LHBYTE(dwDI) >= 1) && (LHBYTE(dwDI) <= 8)) ? pSysCfg->dwMetCurvInterval[LHBYTE(dwDI)-1] : 60;
+				dwTime = Time2Min(&gSysTime);
+				if (dwCycle == 0)
+					dwCycle = 60;
+				dwTime /= dwCycle;
+				dwTime *= dwCycle;
+#if(MUSER == MAR_GUI_ZHOU)
+				if (dwTime >= 60)
+					dwTime -= 60;
+#endif
+				Min2Time(dwTime,&Time);
+				pBuf[byLen++] = (BYTE)(Bin2Bcd(Time.Min)+0x33);
+				pBuf[byLen++] = (BYTE)(Bin2Bcd(Time.Hour)+0x33);
+				pBuf[byLen++] = (BYTE)(Bin2Bcd(Time.Day)+0x33);
+				pBuf[byLen++] = (BYTE)(Bin2Bcd(Time.Mon)+0x33);
+				pBuf[byLen++] = (BYTE)(Bin2Bcd((BYTE)(Time.wYear-2000))+0x33);
+			}
+			else
+			{
+				pFrame->byDLen = 0x04;
+				pBuf[byLen++] = (BYTE)(LLBYTE(dwDI) + 0x33);
+				pBuf[byLen++] = (BYTE)(LHBYTE(dwDI) + 0x33);
+				pBuf[byLen++] = (BYTE)(HLBYTE(dwDI) + 0x33);
+				pBuf[byLen++] = (BYTE)(HHBYTE(dwDI) + 0x33);
+			}
 		}
 		byCS = CheckSum(pBuf,byLen);
 		pBuf[byLen++] = byCS;

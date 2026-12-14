@@ -12,9 +12,21 @@ extern "C" {
 #define MARRAYTMP			100			//动态数组(临时结构)的大小 
 
 typedef struct _THisBuf{
-	BYTE  DataType;						//数据类型
-	BYTE  byDevType;					//设备类型	
-	BYTE  byDevNo;
+	union
+	{
+		struct
+		{
+			BYTE  DataType;						//数据类型
+			BYTE  byDevType;					//设备类型	
+			BYTE  byDevNo;
+		};
+		struct
+		{
+			WORD  wMPNo;						//测量点号
+			DWORD dwFrzTime;					//冻结时标
+			WORD  wMpList[MAX_ZBMULTIMETER_NUM];//重点用户列表
+		};
+	};
 	DWORD Buf[MARRAYTMP];
 }THisBuf;
 
@@ -328,6 +340,10 @@ typedef struct _TMeterEventBufCtrl{
 }TMeterEventBufCtrl;
 
 extern THisBuf *pHisBuf;
+void mpSaveLoadData(DWORD dwTimeNew);
+BOOL mpReadLoadData(WORD wMPNo,BYTE byType,TTime *pTime,DWORD dwNo,DWORD *pdwData);
+BOOL mpReadCurvData(WORD wMPNo,BYTE byType,TTime *pTime,DWORD dwNo,DWORD *pdwData);
+void GetMpLoadInfo(WORD wMPNo,BYTE byType,WORD *pData);
 
 void AddSDLT645ToPort(BYTE byPortNo);
 void AddCSG2015ToPort(BYTE byPortNo);

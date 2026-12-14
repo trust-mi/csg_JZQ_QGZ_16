@@ -44,6 +44,7 @@ BYTE		byECode;
 				||(AT_AFN_13 == p->UpInfo.byAfn)))
 		{
 			++pTxCtrl->byRIndex;
+			p->UpInfo.byRetryNum = 0;
 		}
 	}	
 }

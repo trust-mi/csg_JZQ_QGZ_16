@@ -44,7 +44,7 @@
 
 #define MFUN_MEMWATCH		YES			//功能—内存监视
 #define MLCD_SCHAR			YES			//特殊字符
-#define MVER_SOFTWARE		0x1307		//版本号
+#define MVER_SOFTWARE		0x1308		//版本号
 ///////////////////////////////////////////////////////////////
 //	宏 名 称 : 系统寄存器定义
 //	功    能 : 

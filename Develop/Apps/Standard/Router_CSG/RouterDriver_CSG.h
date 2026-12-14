@@ -22,7 +22,7 @@
 #define MAX_TASK_NO			99			//最大任务号
 #define BROADTASK_NO		1			//广播任务专用任务号
 #define TRANSTASK_NO		0			//透明传输专用任务号
-#define MAX_TASK_TIMEOUT	(15*60)		//默认任务超时时间
+#define MAX_TASK_TIMEOUT	60			//默认任务超时时间..(15*60)
 #define NUM_FE				0			//645报文中前导符FE个数
 #define DEALY_ID			(30*1000)	//档案更新延时30s
 #define	INITERRCNT			3			//初始化错误次数
@@ -387,6 +387,14 @@ BOOL bGetMetSta(BYTE *pBuf,WORD *wSta);
 void ClearDataFlag(BYTE byFlag,BYTE byType);
 void Rec_LostPowerInfo(BYTE *pData,BYTE byLen,BYTE byNo);
 WORD bGetCfgDataDI(DWORD dwDI);
+void SetLoadInfoFlag(void);
+void SetLoadDIFlag(void);
+void SetMpGatherFlag(WORD wMPNo,BYTE byCnt,DWORD *pDI);
+void SetMpFlagExpand(WORD wMPNo,DWORD id);
+void Rec_Load_Mode(BYTE *pData,BYTE byLen);
+void Rec_Load_Gap(BYTE *pData,BYTE byLen,BYTE byType);
+void Rec_LoadData(BYTE *pData,BYTE byLen,BYTE byType,BYTE byNo);
+void WriteMpLoadData(DWORD dwTime,BYTE byType,BYTE byNo,DWORD dwValue,BOOL block);
 
 extern void MDByte2DWW(BYTE* pBuf, DWORD* pdwAddr, WORD* pwAddrEx);
 extern void MDDWW2Byte(DWORD dwAddr, WORD wAddrEx,BYTE* pBuf);
@@ -497,7 +505,16 @@ typedef enum MSF
 	MSF_CNT_LV_A,MSF_CNT_LV_B,MSF_CNT_LV_C,
 	MSF_CNT_LC_A,MSF_CNT_LC_B,MSF_CNT_LC_C,
 	MSF_CNT_TR_A,MSF_CNT_TR_B,MSF_CNT_TR_C,
-	MSF_LP_CNT,MSF_LP_TIME_TOTAL,MSF_LP_TIME_HAPPEN,MSF_LP_TIME_OVER
+	MSF_LP_CNT,MSF_LP_TIME_TOTAL,MSF_LP_TIME_HAPPEN,MSF_LP_TIME_OVER,
+	MSF_LOAD_MODE,MSF_LOAD_GAP_1,MSF_LOAD_GAP_2,MSF_LOAD_GAP_3,MSF_LOAD_GAP_4,MSF_LOAD_GAP_5,MSF_LOAD_GAP_6,
+	MSF_LOAD_AP,MSF_LOAD_AR,MSF_LOAD_RP,MSF_LOAD_RR,MSF_LOAD_PR,
+	MSF_LOAD_R1,MSF_LOAD_R2,MSF_LOAD_R3,MSF_LOAD_R4,MSF_LOAD_RF,
+	MSF_LOAD_V,MSF_LOAD_VA,MSF_LOAD_VB,MSF_LOAD_VC,
+	MSF_LOAD_I,MSF_LOAD_IA,MSF_LOAD_IB,MSF_LOAD_IC,
+	MSF_LOAD_P,MSF_LOAD_P0,MSF_LOAD_PA,MSF_LOAD_PB,MSF_LOAD_PC,
+	MSF_LOAD_Q,MSF_LOAD_Q0,MSF_LOAD_QA,MSF_LOAD_QB,MSF_LOAD_QC,
+	MSF_LOAD_PE,MSF_LOAD_PE0,MSF_LOAD_PEA,MSF_LOAD_PEB,MSF_LOAD_PEC,
+	MSF_LOAD_XL,MSF_LOAD_XLP,MSF_LOAD_XLQ
 } MSF;
 
 typedef enum 

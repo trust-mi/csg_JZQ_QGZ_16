@@ -67,6 +67,52 @@ zd  2015年9月30日 修改终端默认抄表密度
 		{(start)+0xff,DI_SETS(0,0x1,21)}
 extern const TDI2Size afn0CDI2Size[];
 extern const TDI2Size afnComDI2Size[] ;
+const TDI2Size afn0DCurvDI2Size[] = {
+	{0x06100101,2},//A相电压,2字节XXX.X
+	{0x06100102,2},//B相电压,2字节XXX.X
+	{0x06100103,2},//C相电压,2字节XXX.X
+	{0x061001ff,6},//电压曲线数据块,6字节
+
+	{0x06100201,3},//A相电流，3字节XXX.XXX
+	{0x06100202,3},//B相电流，3字节XXX.XXX
+	{0x06100203,3},//C相电流，3字节XXX.XXX
+	{0x061002ff,9},//电流曲线数据块，9字节
+
+	{0x06100300,3},//总有功功率，3字节XX.XXXX
+	{0x06100301,3},//A相有功功率，3字节XX.XXXX
+	{0x06100302,3},//B相有功功率，3字节XX.XXXX
+	{0x06100303,3},//C相有功功率，3字节XX.XXXX
+	{0x061003ff,12},//有功功率曲线数据块，12字节
+
+	{0x06100400,3},//总无功功率，3字节XX.XXXX
+	{0x06100401,3},//A相无功功率，3字节XX.XXXX
+	{0x06100402,3},//B相无功功率，3字节XX.XXXX
+	{0x06100403,3},//C相无功功率，3字节XX.XXXX
+	{0x061004ff,12},//无功功率曲线数据块，12字节
+
+	{0x06100500,2},//总功率因数，2字节X.XXX
+	{0x06100501,2},//A功率因数，2字节X.XXX
+	{0x06100502,2},//B功率因数，2字节X.XXX
+	{0x06100503,2},//C功率因数，2字节X.XXX
+	{0x061005ff,8},//功率因数数据块，8字节
+
+	{0x06100601,4},//正向有功总电能，4字节XXXXXX.XX
+	{0x06100602,4},//反向有功总电能，4字节XXXXXX.XX
+	{0x06100603,4},//组合无功1总电能，4字节XXXXXX.XX
+	{0x06100604,4},//组合无功2总电能，4字节XXXXXX.XX
+	{0x061006ff,16},//有功、无功曲线总电能数据块，16字节
+
+	{0x06100701,4},//第一象限无功总电能，4字节XXXXXX.XX
+	{0x06100702,4},//第二象限无功总电能，4字节XXXXXX.XX
+	{0x06100703,4},//第三象限无功总电能，4字节XXXXXX.XX
+	{0x06100704,4},//第四象限无功总电能，4字节XXXXXX.XX
+	{0x061007ff,16},//四象限无功曲线数据块，16字节
+
+	{0x06100801,3},//当前有功需量，3字节XX.XXXX
+	{0x06100802,3},//当前无功需量，3字节XX.XXXX
+	{0x061008ff,6},//当前需量曲线数据块，6字节
+	{UNLIGAL_DI,0}
+};
 const TDI2Size afn0DDayDI2Size[] = {
 	//历史日数据 C3 
 
@@ -373,7 +419,8 @@ TCSG_LoopInfo  loopGetInfo;
 			if( (GetRealDIandCnt(afn0CDI2Size, tmpDUId.dwDI,&pFirstDI2Size,&byDISetsCnt,&wDIInc )
 				||GetRealDIandCnt(afnComDI2Size, tmpDUId.dwDI,&pFirstDI2Size,&byDISetsCnt ,&wDIInc)
 				||GetRealDIandCnt(afn0DDayDI2Size, tmpDUId.dwDI,&pFirstDI2Size,&byDISetsCnt,&wDIInc )
-				||GetRealDIandCnt(afn0DMonDI2Size, tmpDUId.dwDI,&pFirstDI2Size,&byDISetsCnt ,&wDIInc))				
+				||GetRealDIandCnt(afn0DMonDI2Size, tmpDUId.dwDI,&pFirstDI2Size,&byDISetsCnt ,&wDIInc)
+				||GetRealDIandCnt(afn0DCurvDI2Size, tmpDUId.dwDI,&pFirstDI2Size,&byDISetsCnt ,&wDIInc))				
 				&&(0!=(wMPCnt=(WORD)GetCurpns(&shBaseDwn,p->pnArray))))//获取测量点个数
 			{
 				if(!MoveNext( &shBaseDwn, ATE_UNIT_ID, 0 ))
@@ -472,9 +519,27 @@ TCSG_LoopInfo  loopGetInfo;
 //40 A相正有、41 B相正有、42 C相正有 43 A相反有、44 B相反有、45 C相反有
 //46 A相正无、47 B相正无、48 C相正无 49 A相反无、50 B相反无、51 C相反无
 //52 铜损、53 铁损 55_59 组合有功，60~64-正向视在电能 65~69-反向向视在电能
+static BOOL IsHaveErrData(BYTE *pData,BYTE byCheckNum)
+{
+BYTE byI;
+DWORD dwData;
+
+	for (byI=0;byI<byCheckNum;byI++)
+	{
+		memcpy(&dwData,&pData[byI*4],sizeof(DWORD));
+		if ((dwData == 0x94967295)||(dwData == 0x80000001))
+		{
+			memset(&pData[0],0xFF,sizeof(DWORD)*byCheckNum);
+			return FALSE;
+		}
+	}
+	return TRUE;
+}
+
 static BOOL GetFrzData(char cType,WORD wMPNo,DWORD dwPoint,TTime *pTQuery,BYTE *pData)
 {
 BYTE byMSepFlag = (BYTE)((dwPoint&0xff000000)>>24);
+BYTE byTag;
 BOOL bRc=FALSE;
 TTime Time;
 DWORD dwDD,dwTmp;
@@ -1146,6 +1211,395 @@ TCSG_POINT afnDIPtr;
 			}
 		}
 	}
+	if(cType == 'q')//负荷曲线
+	{
+		if((dwPoint >= 0x06100101)&&(dwPoint <= 0x06100103))//电压
+		{
+			bRc = mpReadCurvData(wMPNo,MTP_AI,pTQuery,((dwPoint&0xf)-1),&dwTmp);
+		}
+		if((dwPoint >= 0x06100500)&&(dwPoint <= 0x06100503))//功率因数
+		{
+			bRc = mpReadCurvData(wMPNo,MTP_AI,pTQuery,((dwPoint&0xf)+14),&dwTmp);
+		}
+		if(bRc)
+		{
+			if(dwTmp&BIT31)
+			{
+				dwTmp = (DWORD)(0-dwTmp);
+				DataofDB2CSGBCD(2,pData,&dwTmp);
+				pData[1] |= BIT7;
+			}
+			else
+				DataofDB2CSGBCD(2,pData,&dwTmp);
+			return TRUE;
+		}
+
+		if((dwPoint >= 0x06100201)&&(dwPoint <= 0x06100203))//电流
+		{
+			bRc = mpReadCurvData(wMPNo,MTP_AI,pTQuery,((dwPoint&0xf)+2),&dwTmp);
+		}
+		if((dwPoint >= 0x06100300)&&(dwPoint <= 0x06100303))//有功功率
+		{
+			bRc = mpReadCurvData(wMPNo,MTP_AI,pTQuery,((dwPoint&0xf)+6),&dwTmp);
+		}
+		if((dwPoint >= 0x06100400)&&(dwPoint <= 0x06100403))//无功功率
+		{
+			bRc = mpReadCurvData(wMPNo,MTP_AI,pTQuery,((dwPoint&0xf)+10),&dwTmp);
+		}
+		if((dwPoint >= 0x06100801)&&(dwPoint <= 0x06100802))//需量
+		{
+			bRc = mpReadCurvData(wMPNo,MTP_AI,pTQuery,((dwPoint&0xf)+17),&dwTmp);
+		}
+		if(bRc)
+		{
+			if(dwTmp&BIT31)
+			{
+				dwTmp = (DWORD)(0-dwTmp);
+				DataofDB2CSGBCD(3,pData,&dwTmp);
+				pData[2] |= BIT7;
+			}
+			else
+				DataofDB2CSGBCD(3,pData,&dwTmp);
+			return TRUE;
+		}
+
+		if((dwPoint >= 0x06100601)&&(dwPoint <= 0x06100604))//电能
+		{
+			bRc = mpReadCurvData(wMPNo,MTP_CI,pTQuery,((dwPoint&0xf)-1)*5,&dwTmp);
+		}
+		if((dwPoint >= 0x06100701)&&(dwPoint <= 0x06100704))//四象限电能
+		{
+			bRc = mpReadCurvData(wMPNo,MTP_CI,pTQuery,((dwPoint&0xf)+3)*5,&dwTmp);
+		}
+		if(bRc)
+		{
+			if(dwTmp&BIT31)
+			{
+				dwTmp = (DWORD)(0-dwTmp);
+				DataofDB2CSGBCD(4,pData,&dwTmp);
+				pData[3] |= BIT7;
+			}
+			else
+				DataofDB2CSGBCD(4,pData,&dwTmp);
+			if (IsHaveErrData(&pData[0],1))
+				return TRUE;
+		}
+
+		if(dwPoint == 0x061001ff)//电压曲线数据块
+		{
+			byTag = 0;
+			if(mpReadCurvData(wMPNo,MTP_AI,pTQuery,0,&dwTmp))
+			{
+				DataofDB2CSGBCD(2,&pData[0],&dwTmp);
+				byTag |= BIT0;
+			}
+			if(mpReadCurvData(wMPNo,MTP_AI,pTQuery,1,&dwTmp))
+			{
+				DataofDB2CSGBCD(2,&pData[2],&dwTmp);
+				byTag |= BIT1;
+			}
+			if(mpReadCurvData(wMPNo,MTP_AI,pTQuery,2,&dwTmp))
+			{
+				DataofDB2CSGBCD(2,&pData[4],&dwTmp);
+				byTag |= BIT2;
+			}
+			if (byTag)
+				return TRUE;
+		}
+
+		if(dwPoint == 0x061002ff)//电流曲线数据块
+		{
+			byTag = 0;
+			if(mpReadCurvData(wMPNo,MTP_AI,pTQuery,3,&dwTmp))
+			{
+				if(dwTmp&BIT31)
+				{
+					dwTmp = (DWORD)(0-dwTmp);
+					DataofDB2CSGBCD(3,&pData[0],&dwTmp);
+					pData[2] |= BIT7;
+				}
+				else
+					DataofDB2CSGBCD(3,&pData[0],&dwTmp);
+				byTag |= BIT0;
+			}
+			if(mpReadCurvData(wMPNo,MTP_AI,pTQuery,4,&dwTmp))
+			{
+				if(dwTmp&BIT31)
+				{
+					dwTmp = (DWORD)(0-dwTmp);
+					DataofDB2CSGBCD(3,&pData[3],&dwTmp);
+					pData[5] |= BIT7;
+				}
+				else
+					DataofDB2CSGBCD(3,&pData[3],&dwTmp);
+				byTag |= BIT1;
+			}
+			if(mpReadCurvData(wMPNo,MTP_AI,pTQuery,5,&dwTmp))
+			{
+				if(dwTmp&BIT31)
+				{
+					dwTmp = (DWORD)(0-dwTmp);
+					DataofDB2CSGBCD(3,&pData[6],&dwTmp);
+					pData[8] |= BIT7;
+				}
+				else
+					DataofDB2CSGBCD(3,&pData[6],&dwTmp);
+				byTag |= BIT2;
+			}
+			if (byTag)
+				return TRUE;
+		}
+
+		if(dwPoint == 0x061003ff)//有功功率曲线数据块
+		{
+			byTag = 0;
+			if(mpReadCurvData(wMPNo,MTP_AI,pTQuery,6,&dwTmp))
+			{
+				if(dwTmp&BIT31)
+				{
+					dwTmp = (DWORD)(0-dwTmp);
+					DataofDB2CSGBCD(3,&pData[0],&dwTmp);
+					pData[2] |= BIT7;
+				}
+				else
+					DataofDB2CSGBCD(3,&pData[0],&dwTmp);
+				byTag |= BIT0;
+			}
+			if(mpReadCurvData(wMPNo,MTP_AI,pTQuery,7,&dwTmp))
+			{
+				if(dwTmp&BIT31)
+				{
+					dwTmp = (DWORD)(0-dwTmp);
+					DataofDB2CSGBCD(3,&pData[3],&dwTmp);
+					pData[5] |= BIT7;
+				}
+				else
+					DataofDB2CSGBCD(3,&pData[3],&dwTmp);
+				byTag |= BIT1;
+			}
+			if(mpReadCurvData(wMPNo,MTP_AI,pTQuery,8,&dwTmp))
+			{
+				if(dwTmp&BIT31)
+				{
+					dwTmp = (DWORD)(0-dwTmp);
+					DataofDB2CSGBCD(3,&pData[6],&dwTmp);
+					pData[8] |= BIT7;
+				}
+				else
+					DataofDB2CSGBCD(3,&pData[6],&dwTmp);
+				byTag |= BIT2;
+			}
+			if(mpReadCurvData(wMPNo,MTP_AI,pTQuery,9,&dwTmp))
+			{
+				if(dwTmp&BIT31)
+				{
+					dwTmp = (DWORD)(0-dwTmp);
+					DataofDB2CSGBCD(3,&pData[9],&dwTmp);
+					pData[11] |= BIT7;
+				}
+				else
+					DataofDB2CSGBCD(3,&pData[9],&dwTmp);
+				byTag |= BIT3;
+			}
+			if (byTag)
+				return TRUE;
+		}
+
+		if(dwPoint == 0x061004ff)//无功功率曲线数据块
+		{
+			byTag = 0;
+			if(mpReadCurvData(wMPNo,MTP_AI,pTQuery,10,&dwTmp))
+			{
+				if(dwTmp&BIT31)
+				{
+					dwTmp = (DWORD)(0-dwTmp);
+					DataofDB2CSGBCD(3,&pData[0],&dwTmp);
+					pData[2] |= BIT7;
+				}
+				else
+					DataofDB2CSGBCD(3,&pData[0],&dwTmp);
+				byTag |= BIT0;
+			}
+			if(mpReadCurvData(wMPNo,MTP_AI,pTQuery,11,&dwTmp))
+			{
+				if(dwTmp&BIT31)
+				{
+					dwTmp = (DWORD)(0-dwTmp);
+					DataofDB2CSGBCD(3,&pData[3],&dwTmp);
+					pData[5] |= BIT7;
+				}
+				else
+					DataofDB2CSGBCD(3,&pData[3],&dwTmp);
+				byTag |= BIT1;
+			}
+			if(mpReadCurvData(wMPNo,MTP_AI,pTQuery,12,&dwTmp))
+			{
+				if(dwTmp&BIT31)
+				{
+					dwTmp = (DWORD)(0-dwTmp);
+					DataofDB2CSGBCD(3,&pData[6],&dwTmp);
+					pData[8] |= BIT7;
+				}
+				else
+					DataofDB2CSGBCD(3,&pData[6],&dwTmp);
+				byTag |= BIT2;
+			}
+			if(mpReadCurvData(wMPNo,MTP_AI,pTQuery,13,&dwTmp))
+			{
+				if(dwTmp&BIT31)
+				{
+					dwTmp = (DWORD)(0-dwTmp);
+					DataofDB2CSGBCD(3,&pData[9],&dwTmp);
+					pData[11] |= BIT7;
+				}
+				else
+					DataofDB2CSGBCD(3,&pData[9],&dwTmp);
+				byTag |= BIT3;
+			}
+			if (byTag)
+				return TRUE;
+		}
+
+		if(dwPoint == 0x061005ff)//功率因数数据块
+		{
+			byTag = 0;
+			if(mpReadCurvData(wMPNo,MTP_AI,pTQuery,14,&dwTmp))
+			{
+				if(dwTmp&BIT31)
+				{
+					dwTmp = (DWORD)(0-dwTmp);
+					DataofDB2CSGBCD(2,&pData[0],&dwTmp);
+					pData[1] |= BIT7;
+				}
+				else
+					DataofDB2CSGBCD(2,&pData[0],&dwTmp);
+				byTag |= BIT0;
+			}
+			if(mpReadCurvData(wMPNo,MTP_AI,pTQuery,15,&dwTmp))
+			{
+				if(dwTmp&BIT31)
+				{
+					dwTmp = (DWORD)(0-dwTmp);
+					DataofDB2CSGBCD(2,&pData[2],&dwTmp);
+					pData[3] |= BIT7;
+				}
+				else
+					DataofDB2CSGBCD(2,&pData[2],&dwTmp);
+				byTag |= BIT1;
+			}
+			if(mpReadCurvData(wMPNo,MTP_AI,pTQuery,16,&dwTmp))
+			{
+				if(dwTmp&BIT31)
+				{
+					dwTmp = (DWORD)(0-dwTmp);
+					DataofDB2CSGBCD(2,&pData[4],&dwTmp);
+					pData[5] |= BIT7;
+				}
+				else
+					DataofDB2CSGBCD(2,&pData[4],&dwTmp);
+				byTag |= BIT2;
+			}
+			if(mpReadCurvData(wMPNo,MTP_AI,pTQuery,17,&dwTmp))
+			{
+				if(dwTmp&BIT31)
+				{
+					dwTmp = (DWORD)(0-dwTmp);
+					DataofDB2CSGBCD(2,&pData[6],&dwTmp);
+					pData[7] |= BIT7;
+				}
+				else
+					DataofDB2CSGBCD(2,&pData[6],&dwTmp);
+				byTag |= BIT3;
+			}
+			if (byTag)
+				return TRUE;
+		}
+
+		if(dwPoint == 0x061006ff)//有无功电能
+		{
+			byTag = 0;
+			if(mpReadCurvData(wMPNo,MTP_CI,pTQuery,0,&dwTmp))
+			{
+				DataofDB2CSGBCD(4,&pData[0],&dwTmp);
+				byTag |= BIT0;
+			}
+			if(mpReadCurvData(wMPNo,MTP_CI,pTQuery,5,&dwTmp))
+			{
+				DataofDB2CSGBCD(4,&pData[4],&dwTmp);
+				byTag |= BIT1;
+			}
+			if(mpReadCurvData(wMPNo,MTP_CI,pTQuery,10,&dwTmp))
+			{
+				if(dwTmp&BIT31)
+				{
+					dwTmp = (DWORD)(0-dwTmp);
+					DataofDB2CSGBCD(4,&pData[8],&dwTmp);
+					pData[11] |= BIT7;
+				}
+				else
+					DataofDB2CSGBCD(4,&pData[8],&dwTmp);
+				byTag |= BIT2;
+			}
+			if(mpReadCurvData(wMPNo,MTP_CI,pTQuery,15,&dwTmp))
+			{
+				if(dwTmp&BIT31)
+				{
+					dwTmp = (DWORD)(0-dwTmp);
+					DataofDB2CSGBCD(4,&pData[12],&dwTmp);
+					pData[15] |= BIT7;
+				}
+				else
+					DataofDB2CSGBCD(4,&pData[12],&dwTmp);
+				byTag |= BIT3;
+			}
+			if (byTag && IsHaveErrData(&pData[0],4))
+				return TRUE;
+		}
+
+		if(dwPoint == 0x061007ff)//四象限电能
+		{
+			byTag = 0;
+			if(mpReadCurvData(wMPNo,MTP_CI,pTQuery,20,&dwTmp))
+			{
+				DataofDB2CSGBCD(4,&pData[0],&dwTmp);
+				byTag |= BIT0;
+			}
+			if(mpReadCurvData(wMPNo,MTP_CI,pTQuery,25,&dwTmp))
+			{
+				DataofDB2CSGBCD(4,&pData[4],&dwTmp);
+				byTag |= BIT1;
+			}
+			if(mpReadCurvData(wMPNo,MTP_CI,pTQuery,30,&dwTmp))
+			{
+				DataofDB2CSGBCD(4,&pData[8],&dwTmp);
+				byTag |= BIT2;
+			}
+			if(mpReadCurvData(wMPNo,MTP_CI,pTQuery,35,&dwTmp))
+			{
+				DataofDB2CSGBCD(4,&pData[12],&dwTmp);
+				byTag |= BIT3;
+			}
+			if (byTag && IsHaveErrData(&pData[0],4))
+				return TRUE;
+		}
+
+		if(dwPoint == 0x061008ff)//需量曲线
+		{
+			byTag = 0;
+			if(mpReadCurvData(wMPNo,MTP_AI,pTQuery,18,&dwTmp))
+			{
+				DataofDB2CSGBCD(3,&pData[0],&dwTmp);
+				byTag |= BIT0;
+			}
+			if(mpReadCurvData(wMPNo,MTP_AI,pTQuery,19,&dwTmp))
+			{
+				DataofDB2CSGBCD(3,&pData[3],&dwTmp);
+				byTag |= BIT1;
+			}
+			if (byTag)
+				return TRUE;
+		}
+	}
 	return FALSE;
 }
 
@@ -1180,7 +1634,12 @@ DWORD dwRet;
 		{
 			return dwRet;
 		}
-		return GetDISize(afn0DMonDI2Size,dwDI);
+		dwRet = GetDISize(afn0DMonDI2Size,dwDI);
+		if(dwRet!=0)
+		{
+			return dwRet;
+		}
+		return GetDISize(afn0DCurvDI2Size,dwDI);
 	 }
 	 return dwRet;
 }
@@ -1331,6 +1790,25 @@ BYTE			 byClass = 0;		//BIT0日冻结、BIT1月冻结、0曲线
 						{//曲线数据
 							bRc =  GetFrzData('Q',pLoopInfo->pnArray[wPn],dwCurDI,&tQuery,Data(pShBaseUp));
 						}
+						else if(((dwCurDI >= 0x06100101)&&(dwCurDI <= 0x06100103))
+							||(dwCurDI == 0x061001ff)
+							||((dwCurDI >= 0x06100201)&&(dwCurDI <= 0x06100203))
+							||(dwCurDI == 0x061002ff)
+							||((dwCurDI >= 0x06100300)&&(dwCurDI <= 0x06100303))
+							||(dwCurDI == 0x061003ff)
+							||((dwCurDI >= 0x06100400)&&(dwCurDI <= 0x06100403))
+							||(dwCurDI == 0x061004ff)
+							||((dwCurDI >= 0x06100500)&&(dwCurDI <= 0x06100503))
+							||(dwCurDI == 0x061005ff)
+							||((dwCurDI >= 0x06100601)&&(dwCurDI <= 0x06100604))
+							||(dwCurDI == 0x061006ff)
+							||((dwCurDI >= 0x06100701)&&(dwCurDI <= 0x06100704))
+							||(dwCurDI == 0x061007ff)
+							||((dwCurDI >= 0x06100801)&&(dwCurDI <= 0x06100802))
+							||(dwCurDI == 0x061008ff))
+						{//表内负荷曲线数据
+							bRc = GetFrzData('q',pLoopInfo->pnArray[wPn],dwCurDI,&tQuery,Data(pShBaseUp));
+						}
 						MoveNext( pShBaseUp, AT_AFN_0D, dwCurDI );//上行帧滚动
 						if(!bRc)
 						{
@@ -1402,5 +1880,79 @@ BYTE			 byClass = 0;		//BIT0日冻结、BIT1月冻结、0曲线
 #endif
 	}//for(wPn);
 	return TRUE;
+}
+
+BOOL GetTaskData(WORD wPn,DWORD dwDI,TTime *pTime,TCSG_DATA_SHELL_BASE *pShBaseUp)
+{
+BOOL bRc = FALSE;
+DWORD dwSize;
+
+	CHECKPTR(pTime,FALSE);
+	CHECKPTR(pShBaseUp,FALSE);
+	dwSize = GetAfn0DDISize(pShBaseUp,dwDI);
+	if (dwSize == 0)
+		return FALSE;
+	memset(Data(pShBaseUp),0xFF,dwSize);
+
+	if (((dwDI >= 0x05060000) && (dwDI <= 0x05060804))
+		||((dwDI >= 0x04000501) && (dwDI <= 0x04000507))
+		||((dwDI >= 0xE1008010) && (dwDI <= 0xE1008013))
+		||(dwDI == 0xE1008030)
+		||(dwDI == 0xE1008031)
+		||(dwDI == 0xE1008020)
+		||(dwDI == 0xE1008021)
+		||((dwDI >= 0xE1008043)&&(dwDI <= 0xE1008046))
+		||((dwDI >= 0xE1008100)&&(dwDI <= 0xE1008613))
+		||((dwDI >= 0x05060900) && (dwDI <= 0x05060C04))
+		||(dwDI == 0xE100A000)
+		||(dwDI == 0xE100A00C)
+		||(dwDI == 0xE100A101)
+		||(dwDI == 0xE100A112))
+	{
+		bRc = GetFrzData('D',wPn,dwDI,pTime,Data(pShBaseUp));
+	}
+	else if (((dwDI >= 0x00000001) && (dwDI <= 0x00080401) && ((dwDI&0x000000FF) == 0x00000001))
+		||((dwDI >= 0x01010001) && (dwDI <= 0x01080401))
+		||((dwDI >= 0xE100C010) && (dwDI <= 0xE100C013))
+		||(dwDI == 0xE100C030)
+		||(dwDI == 0xE100C031)
+		||(dwDI == 0xE100C020)
+		||(dwDI == 0xE100C021)
+		||((dwDI >= 0xE100C043)&&(dwDI <= 0xE100C046))
+		||((dwDI >= 0xE100C100)&&(dwDI <= 0xE100C613)))
+	{
+		bRc = GetFrzData('M',wPn,dwDI,pTime,Data(pShBaseUp));
+	}
+	else if (((dwDI >= 0x00010000) && (dwDI <= 0x000A0400) && (((BYTE)dwDI&0xff) == 0))
+		||((dwDI >= 0x02010100) && (dwDI <= 0x02800001))
+		||((dwDI >= 0x02030000) && (dwDI <= 0x02030300))
+		||((dwDI >= 0x02040000) && (dwDI <= 0x02040300))
+		||(dwDI == 0x02800002)
+		||(dwDI == 0x00000000))
+	{
+		bRc = GetFrzData('Q',wPn,dwDI,pTime,Data(pShBaseUp));
+	}
+	else if (((dwDI >= 0x06100101) && (dwDI <= 0x06100103))
+		||(dwDI == 0x061001FF)
+		||((dwDI >= 0x06100201) && (dwDI <= 0x06100203))
+		||(dwDI == 0x061002FF)
+		||((dwDI >= 0x06100300) && (dwDI <= 0x06100303))
+		||(dwDI == 0x061003FF)
+		||((dwDI >= 0x06100400) && (dwDI <= 0x06100403))
+		||(dwDI == 0x061004FF)
+		||((dwDI >= 0x06100500) && (dwDI <= 0x06100503))
+		||(dwDI == 0x061005FF)
+		||((dwDI >= 0x06100601) && (dwDI <= 0x06100604))
+		||(dwDI == 0x061006FF)
+		||((dwDI >= 0x06100701) && (dwDI <= 0x06100704))
+		||(dwDI == 0x061007FF)
+		||((dwDI >= 0x06100801) && (dwDI <= 0x06100802))
+		||(dwDI == 0x061008FF))
+	{
+		bRc = GetFrzData('q',wPn,dwDI,pTime,Data(pShBaseUp));
+	}
+
+	MoveNext(pShBaseUp,AT_AFN_0D,dwDI);
+	return bRc;
 }
 #endif

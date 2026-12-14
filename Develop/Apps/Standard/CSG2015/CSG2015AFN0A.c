@@ -565,8 +565,8 @@ BYTE *pByte;
 							&&( dwCurDI<= 0xE00003FE ))
 						{//	ÆÕÍ¨ÈÎÎñºÅ						
 							BYTE byDI_Cnt,byPn_Cnt,by_I;
-							DWORD dwDIArry[64];
-							WORD wPnArry[32],wData;
+							DWORD dwDIArry[100];
+							WORD wPnArry[100],wData;
 							afnPoint.pCommTaskPara = (TCSG_CommTaskPara *)Data(&shBaseUp);
 							if(TaskInfoGet(dwCurDI,afnPoint.pCommTaskPara,COMMTASK))
 							{
@@ -575,7 +575,7 @@ BYTE *pByte;
 								pByte[0] = byPn_Cnt;
 								for (by_I = 0;by_I < byPn_Cnt; by_I++)
 								{
-									wData = Pn2DA(wPnArry[by_I]);
+									wData = wPnArry[by_I];
 									pByte[(by_I+1)*2-1] = LOBYTE(wData);
 									pByte[(by_I+1)*2]   = HIBYTE(wData);
 								}

@@ -61,6 +61,13 @@ extern "C" {
 #define	MT_FRPK					6
 #define	MT_TMPK					7
 
+typedef struct
+{
+	WORD	wLoadMode;
+	WORD	wLoadGap[6];
+	WORD	wLoadFlag;
+}TLoadInfo;
+
 typedef struct _TMeterStatus{
 	BYTE	byMFlag;								//最近一次抄读标志
 	BYTE	byCSQ;									//载波信号强度
@@ -87,6 +94,7 @@ typedef struct _TMeterStatus{
 	BYTE	byTaskFlag;								//当前任务状态BIT0检验通道发送BIT1数据采集成功BIT2日冻结数据采集成BIT3瞬时数据采集完成
 	BYTE	byReCnt;								//发送次数
 	BYTE	byFrzFlag;								//5A:允许实时转冻结 其他:不允许实时转冻结
+	TLoadInfo LoadInfo;							//负荷记录参数及标志
 }TMeterStatus;
 
 //测量点配置____START	
@@ -720,6 +728,7 @@ typedef struct _TSysCfg{
 	BYTE byFDJSInterval;							//两次校时间隔，默认4分钟
 	DWORD dwFDJSStartTime;							//分段广播对时开始时间
 	DWORD dwFDJSEndTime;							//分段广播对时结束时间
+	DWORD dwMetCurvInterval[8];						//数据标识采集间隔0610xxxx
 }TSysCfg;
 
 typedef struct MeterTask

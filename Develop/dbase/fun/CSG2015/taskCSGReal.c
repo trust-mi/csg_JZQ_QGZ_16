@@ -703,6 +703,21 @@ WORD wClass[4] = {1,60,1440,1};
 			Min2Time(dwUpTime,pSTime);
 			Min2Time(dwUpTime+wClass[HIBYTE(wUpInterval)],pETime);
 			Min2Time(dwUpTime+dwInterval,pUpTime);
+#if(MUSER == MAR_GUI_ZHOU)
+			if (byType == 0)
+			{
+				BYTE byI;
+				for (byI=0;byI<ArraySize(pTask->adwDI);byI++)
+				{
+					if (HIWORD(pTask->adwDI[byI]) == 0x0610)
+					{
+						Min2Time((DWORD)(dwUpTime-dwInterval),pSTime);
+						Min2Time(dwUpTime,pETime);
+						break;
+					}
+				}
+			}
+#endif
 		}
 		else
 		{
@@ -733,6 +748,235 @@ WORD wClass[4] = {1,60,1440,1};
 			pUpTime->Day =1;
 			pUpTime->Mon = (BYTE)(dwMon%12+1);
 			pUpTime->wYear=(WORD)(dwMon/12);
+		}
+	}
+}
+
+BOOL IsHaveLoadTask(void)
+{
+TCSGGTaskCfg TaskCfg;
+BYTE byI;
+
+	for (byI=1;byI<=254;byI++)
+	{
+		memset(&TaskCfg,0,sizeof(TCSGGTaskCfg));
+		if (sys_CSGGetGTaskCfg(byI,&TaskCfg))
+		{
+			if (TaskCfg.byValid)
+			{
+				if (HIWORD(TaskCfg.adwDI[0]) == 0x0610)
+					break;
+			}
+		}
+	}
+	if (byI <= 254)
+		return TRUE;
+	else
+		return FALSE;
+}
+
+static DWORD GetMonCycle(TTime *pTime)
+{
+DWORD dwTime;
+TTime Time;
+DWORD dwTmp;
+
+	dwTime = Time2Min(pTime);
+	memcpy(&Time,pTime,sizeof(TTime));
+	Time.Mon += 1;
+	if (Time.Mon > 12)
+	{
+		Time.wYear ++;
+		Time.Mon = 1;
+	}
+	if (Time.Mon == 2)
+	{
+		if (Time.wYear%4)
+		{
+			if (Time.Day >= 28)
+				Time.Day = 28;
+		}
+		else
+		{
+			if (Time.Day >= 29)
+				Time.Day = 29;
+		}
+	}
+	else if ((Time.Mon==4)||(Time.Mon==6)||(Time.Mon==9)||(Time.Mon==11))
+	{
+		if (Time.Day >= 30)
+			Time.Day = 30;
+	}
+	dwTmp = Time2Min(&Time);
+	if (dwTmp > dwTime)
+		return (DWORD)(dwTmp-dwTime);
+	return 43200;
+}
+
+static DWORD GetLastMonTime(DWORD dwBaseTime,DWORD dwTime)
+{
+TTime TimeBase,TimeNow;
+DWORD dwTmp;
+
+	Min2Time(dwBaseTime,&TimeBase);
+	Min2Time(dwTime,&TimeNow);
+	TimeBase.wYear = TimeNow.wYear;
+	TimeBase.Mon = TimeNow.Mon;
+	dwTmp = Time2Min(&TimeBase);
+	if (dwTmp > dwTime)
+	{
+		if (TimeBase.Mon > 1)
+			TimeBase.Mon--;
+		else
+		{
+			TimeBase.wYear--;
+			TimeBase.Mon = 12;
+		}
+		dwTmp = Time2Min(&TimeBase);
+	}
+	return dwTmp;
+}
+
+DWORD TaskCJIntervalToTime(WORD wCJInterval)
+{
+BYTE byUnit,byPeriod;
+DWORD dwInc=0;
+
+	byUnit = HIBYTE(wCJInterval);
+	byPeriod = LOBYTE(wCJInterval);
+	if (byPeriod)
+	{
+		switch(byUnit)
+		{
+		case 0:
+			dwInc = byPeriod;
+			break;
+		case 1:
+			dwInc = (DWORD)(60*byPeriod);
+			break;
+		case 2:
+			dwInc = (DWORD)(1440*byPeriod);
+			break;
+		case 3:
+		default:
+			dwInc = 0;
+			break;
+		}
+	}
+	if (dwInc == 0)
+		dwInc = 60;
+	return dwInc;
+}
+
+void SetCurvCJInterval(void)
+{
+TSysCfg *pSysCfg = &gSysCfg;
+TCSGGTaskCfg GTaskCfg;
+BYTE byTaskNo,byI,byTmp=0;
+DWORD dwInc=0;
+
+	memset(pSysCfg->dwMetCurvInterval, 0, sizeof(pSysCfg->dwMetCurvInterval));
+	for (byTaskNo=1;byTaskNo<=254;byTaskNo++)
+	{
+		memset(&GTaskCfg,0,sizeof(TCSGGTaskCfg));
+		if (sys_CSGGetGTaskCfg(byTaskNo,&GTaskCfg))
+		{
+			if (GTaskCfg.byValid)
+			{
+				dwInc = TaskCJIntervalToTime(GTaskCfg.wCjInterval);
+				if (HIWORD(GTaskCfg.adwDI[0])==0x0610)
+				{
+					for (byI=0;(byI<GTaskCfg.byDINum)&&(byI<ArraySize(GTaskCfg.adwDI));byI++)
+					{
+						byTmp = LHBYTE(GTaskCfg.adwDI[byI]);
+						if (byTmp == 0 || byTmp > 8)
+							continue;
+						if (pSysCfg->dwMetCurvInterval[byTmp-1])
+							pSysCfg->dwMetCurvInterval[byTmp-1] = min(dwInc,pSysCfg->dwMetCurvInterval[byTmp-1]);
+						else
+							pSysCfg->dwMetCurvInterval[byTmp-1] = dwInc;
+					}
+				}
+			}
+		}
+	}
+}
+
+void ComTaskExeDaemon(void)
+{
+TCSGGTaskCfg TaskCfg;
+DWORD dwTime;
+DWORD dwTmp;
+DWORD dwInc;
+BOOL bRc;
+BYTE byNo;
+BYTE byTaskNo;
+BYTE byUnit;
+BYTE byPeriod;
+TTime Time;
+DWORD dwCjBaseTime;
+
+	CHECKPTR0(gpCSGTaskCtrl);
+	for (byTaskNo=1;byTaskNo<=254;byTaskNo++)
+	{
+		bRc = FALSE;
+		dwTime = Time2Min(&gSysTime);
+		memset(&TaskCfg,0,sizeof(TCSGGTaskCfg));
+		if (sys_CSGGetGTaskCfg(byTaskNo,&TaskCfg))
+		{
+			if (TaskCfg.byValid)
+			{
+				dwCjBaseTime = TaskCfg.dwCjBaseTime;
+				if (dwTime >= dwCjBaseTime)
+				{
+					byUnit = HIBYTE(TaskCfg.wCjInterval);
+					byPeriod = LOBYTE(TaskCfg.wCjInterval);
+					if (byPeriod)
+					{
+						dwInc = TaskCJIntervalToTime(TaskCfg.wCjInterval);
+						if ((byUnit <= 3)&&(dwInc != 0))
+						{
+							if (byUnit <= 2)
+							{
+								dwTime -= dwCjBaseTime;
+								dwTime /= dwInc;
+								dwTime *= dwInc;
+								dwTime += dwCjBaseTime;
+							}
+							else
+								dwTime = GetLastMonTime(dwCjBaseTime,dwTime);
+
+							if (sys_CSGGTask2No(byTaskNo,&byNo))
+							{
+								if (gpCSGTaskCtrl->GTasks[byNo].dwLastCjTime)
+								{
+									if (gpCSGTaskCtrl->GTasks[byNo].dwLastCjTime > dwTime)
+										bRc = TRUE;
+									else
+									{
+										if (byUnit == 3)
+										{
+											Min2Time(gpCSGTaskCtrl->GTasks[byNo].dwLastCjTime,&Time);
+											dwInc = GetMonCycle(&Time);
+										}
+										dwTmp = (DWORD)(dwTime-gpCSGTaskCtrl->GTasks[byNo].dwLastCjTime);
+										if (dwTmp >= dwInc)
+											bRc = TRUE;
+									}
+								}
+								else
+									bRc = TRUE;
+
+								if (bRc)
+								{
+									SetTaskFlag(&TaskCfg);
+									gpCSGTaskCtrl->GTasks[byNo].dwLastCjTime = dwTime;
+								}
+							}
+						}
+					}
+				}
+			}
 		}
 	}
 }

@@ -14,5 +14,9 @@ TCSGGTaskCfg *pGetCSGGTaskCfg(BYTE byNo);
 BOOL sys_CSGNo2GTask(BYTE byNo,BYTE *pbyTaskNo);
 BOOL sys_CSGFwdTask2No(BYTE byTaskNo,BYTE *pbyNo);
 BOOL sys_CSGNo2FwdTask(BYTE byNo,BYTE *pbyTaskNo);
+BOOL IsHaveLoadTask(void);
+void ComTaskExeDaemon(void);
+void SetTaskFlag(TCSGGTaskCfg *pCfg);
+void SetCurvCJInterval(void);
 #endif
 #endif
